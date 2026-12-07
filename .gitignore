@@ -1,0 +1,19 @@
+# Data and old project: large and local-only
+data/
+archive/
+
+# Local tool settings
+.claude/
+
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Secrets (LLM API keys etc.)
+.env
+*.env
+
+# Saved model artifacts (decide later whether to track)
+models/
