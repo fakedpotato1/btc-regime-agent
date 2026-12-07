@@ -1,0 +1,150 @@
+# BTC Volatility Regime Predictor — Project Plan
+
+*2026-12-07 · Deadline: 2027-01-03 (SWE402 Data Mining coursework) · Scope: BTC only*
+
+## 1. Goal
+
+Forecast BTC's **volatility regime for the next 7 days** (calm / normal / turbulent) once a day. The forecast feeds an AI agent that combines it with retrieved risk-management documents to advise a trader. The agent also has a regime-split backtest as an action tool.
+
+- **Why volatility, not direction:** earlier work found daily direction close to unpredictable. Volatility clusters and is forecastable; HAR beat its baselines out of sample.
+- **Out of scope:** other coins, price direction, hourly regimes, and strategies written freely by the LLM.
+
+## 2. Data
+
+| Source | File(s) in `data/raw/` | Coverage (UTC) | Use |
+|---|---|---|---|
+| BTCUSDT 1h | `binance_btcusdt_1h_2017_2020.parquet` + `binance_btcusdt_1h.parquet` | 2017-08 → 2026-11-23 | Target, price features |
+| Deribit DVOL 1h | `deribit_btc_dvol_1h.parquet` | **2021-03-24** → 2026-11-23 | Implied-vol features |
+| Funding (8h) | `binance_btcusdt_funding.parquet` | 2020-01 → 2026-11-23 | Leverage feature |
+| OI 5m | `binance_btcusdt_metrics_5m.parquet` | 2020-09 → 2026-11-23 | Leverage feature (drop OI == 0 rows) |
+| FOMC calendar | `macro_calendar.csv` | — | Event feature (scheduled meetings only) |
+
+**Cleaning rules**
+- Use complete hours only (`is_complete_hour`) and remove duplicate timestamps.
+- An hourly bar belongs to the day of its `open_time`, so the 23:00 bar belongs to day t. Assert that a normal day has 24 bars, 00:00–23:00.
+- Build a **complete daily calendar** (every date present, gaps as NaN), so a lag of 7 rows always equals 7 days.
+- Report gaps; don't fill them.
+
+## 3. Target
+
+`y_t` = the regime of BTC realised volatility over **days t+1 … t+7**.
+
+- **Daily RV** = 24 × mean(r²) over complete hourly log returns. A day with **< 20 complete hours = missing**, so outages don't fake calm days. The 7-day target RV = the mean daily RV over t+1 … t+7.
+- **Cut-offs (trailing 365 days):** c₁ and c₂ are the 33rd and 67th percentiles of the 7-day RV windows that **ended on or before day t**.
+- Classes: 0 = calm (below c₁), 1 = normal, 2 = turbulent (above c₂).
+- **No dead zone.** Phase 1 measures the label transition matrix. If labels flip more than about once a week, the target is revisited at the phase 1 gate.
+
+## 4. Features (14, all known at 00:00 UTC closing day t)
+
+Volatility-level features are **relative**: each is measured against its own trailing 365-day median (`rel_` prefix). The target is relative to the past year, and BTC volatility has fallen since 2024, so absolute levels would drift between dev (2021–24) and test (2025–26).
+
+| Group | Feature | Intuition |
+|---|---|---|
+| A. HAR core | `rel_log_rv_d`, `rel_log_rv_w` (7-day mean), `rel_log_rv_m` (30-day mean) | Day, week and month traders each react to their own window |
+| B. Jumps / asymmetry | `jump_share` = max(RV − BPV, 0) / RV | One wick or steady chaos? (rough with 24 hourly bars) |
+| | `down_share` = RV⁻ / RV | Sell-offs breed more vol than rallies |
+| C. Price path | `ret_7d`, `ret_30d`, `drawdown_30d` | Vol rises after falls (leverage effect) |
+| D. Options | `rel_log_iv` (DVOL ÷100, squared, ÷365, log; relative) | The market's own forward-looking forecast |
+| | `vrp` = log IV − log RV_w | Fear premium |
+| | `dvol_chg_7d` | Is fear building? |
+| E. Positioning | `funding_7d`, `oi_chg_7d` | Crowded leverage = liquidation fuel |
+| F. Calendar | `fomc_next_7d` | A scheduled event is coming |
+
+**Look-ahead guards:** DVOL, OI and funding use the last value **before** 00:00 of day t+1. Changes over 7 days are computed on the complete daily calendar. FOMC uses scheduled dates only.
+
+**Common evaluation set:** every rung is scored on exactly the same days, namely those where **all** features exist. Phase 1 reports how many days this drops.
+
+## 5. Data split
+
+```
+2020-04 → 2021-04-24     WARM-UP: price data only, used to compute the first features
+                         and the first trailing-365-day cut-offs. Not used as training rows.
+2021-04-24 → 2024-12-24  DEVELOPMENT: all choices and tuning
+   Fold 1: train 2021-04 → 2022-12 | validate 2023 H1 (Jan–Jun)
+   Fold 2: train 2021-04 → 2023-06 | validate 2023 H2 (Jul–Dec)
+   Fold 3: train 2021-04 → 2023-12 | validate 2024 H1
+   Fold 4: train 2021-04 → 2024-06 | validate 2024 H2
+   (7-day embargo before every validation block)
+   — 7-day embargo —
+2025-01-01 → 2026-11-16  BTC TEST: run ONCE, after every choice is frozen
+                         (the final model is retrained on all development data)
+```
+
+- **Expanding folds:** no data is wasted. Each half-year that is quizzed becomes training data for the next fold.
+- **Embargo:** a target looks 7 days ahead, so a 7-day gap stops training labels from overlapping validation or test.
+- **Caveat:** BTC 2025–26 was looked at in earlier projects, though with different models and targets. The test is untouched *for this project*, not truly unseen. This is stated in the report.
+
+## 6. Models and scoring (pre-registered)
+
+| Rung | Model | Features |
+|---|---|---|
+| 0a | Climatology: ⅓ / ⅓ / ⅓ | — |
+| 0b | **Probabilistic persistence:** a transition table P(next regime \| last 7 days' regime), learned on the training fold | — |
+| 1 | HAR-RV (OLS on log RV_{t+1..t+7}) → probabilities (formula below) | log RV d/w/m |
+| 2 | Multinomial logistic regression | A + B + C |
+| 3 | Multinomial logistic regression | A–F |
+| 4 | LightGBM | A–F |
+
+**HAR → probabilities.** OLS gives ŷ = predicted log RV, with residual standard deviation σ from the training fold. Then:
+- P(calm) = Φ((log c₁ − ŷ) / σ)
+- P(turbulent) = 1 − Φ((log c₂ − ŷ) / σ)
+- P(normal) = 1 − P(calm) − P(turbulent)
+
+Φ is the standard normal CDF.
+
+**Tuning (dev folds only, chosen by mean log loss over all 4 folds; no early stopping):**
+- Logistic regression: C ∈ {0.01, 0.1, 1, 10}.
+- LightGBM: a 12-combination grid. max_depth ∈ {2, 3}, num_leaves ∈ {4, 8}, n_estimators ∈ {50, 100, 150}; fixed min_child_samples = 50, learning_rate = 0.05, colsample_bytree = 0.7, reg_lambda = 1.
+- Estimation window: expanding.
+
+**Metrics**
+- **Primary:** multi-class log loss.
+- **Secondary:** RPS (ranked probability score, which respects calm < normal < turbulent), balanced accuracy, calibration plot, switch rate, and a check for bimodal outputs (high P(calm) and P(turbulent) together).
+
+**Champion rule:** the rung with the lowest mean dev log loss becomes the **champion**. Only the champion gets the formal test.
+
+**Pass rule:** the champion passes if its BTC-test log loss beats rung 0b, with a 95% **block-bootstrap** CI of the improvement that excludes 0. Blocks are 30 days; 7 and 60 days are reported as a sensitivity check. The other rungs are reported descriptively. Results are reported whatever they are.
+
+**Hysteresis** (only if the dev switch rate is high): enter turbulent at P > 0.60, leave at P < 0.40. It affects only the hard regime calls, the switch rate and the backtest, never log loss or model selection.
+
+## 7. Regime-split backtest (the agent's action tool)
+
+- **Strategy menu:** EMA crossover (lengths as parameters), 40-day trend, buy & hold. The LLM picks a strategy and fills in its parameters; it does not write code.
+- **Timing:** the signal is known at 00:00 UTC and the trade is filled at the next bar's open.
+- **Fees:** charged on turnover, |pos_t − pos_t−1| × fee rate, so churn is paid for.
+- **Two splits:**
+  - **Predicted regime:** the honest evidence.
+  - **Oracle (clairvoyant upper bound):** the realised regime, which uses future data. It is labelled as such in the UI and the report.
+- **Output:** Sharpe, max drawdown and return per regime, saved to MongoDB as a report.
+
+## 8. App architecture
+
+Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent (LangGraph), which has three tools:
+
+1. **Predict:** calls the saved champion model and returns P(regime).
+2. **Retrieve:** RAG over risk-management documents (volatility-regime papers, the Two Sigma article, Binance fee/margin docs, BIS reports), stored in a MongoDB vector index. Answers cite their sources.
+3. **Backtest report:** runs the section 7 backtest and saves it to MongoDB.
+
+The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend, backend and MongoDB; the images go on Docker Hub.
+
+## 9. Timeline and gates
+
+| # | Phase | Dates | Output | Gate |
+|---|---|---|---|---|
+| 0 | Setup | Dec 8 | `.venv`, this plan frozen | Plan approved |
+| 1 | Data prep + EDA (2a) | Dec 8–11 | `01_eda.ipynb`: quality checks, calendar, features, GMM clustering on vol features, regime profiles, label transition matrix, common evaluation set size | Labels persistent and sensible; clusters agree with rule-based labels |
+| 2 | Models (2b) | Dec 12–17 | `02_model.ipynb`: rungs 0–4 on dev folds → champion → test once → save model | **Hard freeze Dec 17**, results recorded against the pass rule |
+| 3 | Backtest tool | Dec 18–20 | Backtest module: predicted and oracle splits, turnover fees | Reconciles with a manual check |
+| 4 | RAG (2c) | Dec 20–23 | Docs, chunks, embeddings, MongoDB retrieval, ≥5 test questions | Retrieval finds the right passages |
+| 5 | Agent + API (2d) | Dec 23–27 | Three tools, FastAPI endpoints | End-to-end demo request works |
+| 6 | Frontend + Docker (2e) | Dec 27–30 | Streamlit, Compose, Docker Hub | Starts with one command on a clean machine |
+| 7 | Report + video | Dec 30–Jan 3 | PDF report, video ≤10 min | — |
+
+## 10. Known risks and limitations
+
+- **Small sample:** about 1,340 dev days, or about 190 independent weekly blocks. LightGBM may overfit, so logistic regression may tie or win.
+- **Turning points:** sudden shocks (LUNA, FTX) give no warning, so the model will be late to flag new turbulence.
+- **Jumps from hourly bars** are a rough measure (24 bars a day, not 288).
+- **Training starts in 2021** (because of DVOL), so the 2018 bear market and the 2020 COVID crash are not in the training rows.
+- **The BTC test was seen in earlier projects** (different models), so it is not a fully virgin holdout.
+- **Future improvements:** other coins as a cross-asset test, 5-minute data for jumps, an ordinal model, an HMM regime model, and RL-based switching control.
