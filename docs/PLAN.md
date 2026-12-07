@@ -34,6 +34,10 @@ Forecast BTC's **volatility regime for the next 7 days** (calm / normal / turbul
 - Classes: 0 = calm (below c₁), 1 = normal, 2 = turbulent (above c₂).
 - **No dead zone.** Phase 1 measures the label transition matrix. If labels flip more than about once a week, the target is revisited at the phase 1 gate.
 
+**Clustering check (phase 1, step 7).** A GMM on the dev volatility features, K = 2…6, chosen by BIC, with each cluster profiled (mean vol, run length, share of days). It **checks** the rule-based labels; it never replaces them. The target stays at 3 classes whatever K is found.
+- **Agreement** means: once the clusters are sorted by mean volatility, the crosstab with the rule labels is **diagonal-dominant** (low-vol clusters are mostly calm days, high-vol clusters mostly turbulent days).
+- Tiny or short-lived clusters are read as fat-tail clusters, not regimes. If the clusters split on something other than volatility level (e.g. crash vs rally), that is reported as a limitation and a future improvement.
+
 ## 4. Features (14, all known at 00:00 UTC closing day t)
 
 Volatility-level features are **relative**: each is measured against its own trailing 365-day median (`rel_` prefix). The target is relative to the past year, and BTC volatility has fallen since 2024, so absolute levels would drift between dev (2021–24) and test (2025–26).
