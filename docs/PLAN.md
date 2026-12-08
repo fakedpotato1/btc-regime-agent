@@ -100,6 +100,7 @@ Volatility-level features are **relative**: each is measured against its own tra
 - Logistic regression: C ∈ {0.01, 0.1, 1, 10}.
 - LightGBM: a 12-combination grid. max_depth ∈ {2, 3}, num_leaves ∈ {4, 8}, n_estimators ∈ {50, 100, 150}; fixed min_child_samples = 50, learning_rate = 0.05, colsample_bytree = 0.7, reg_lambda = 1.
 - Estimation window: expanding.
+- **Plateau rule (one-standard-error):** within each tuned model, take every setting whose mean dev log loss is within 1 standard error (across the 4 folds) of the best, and pick the simplest. Simplest = smallest C for logistic regression; for LightGBM, the lowest max_depth, then num_leaves, then n_estimators. The champion rule between rungs is unchanged.
 
 **Implementation details (fixed at the phase 1 gate, before any model was run)**
 - **Embargo in code:** training rows are dated ≤ validation start − 8 days, so their targets end before validation starts.
