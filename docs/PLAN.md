@@ -104,6 +104,7 @@ Volatility-level features are **relative**: each is measured against its own tra
 **Metrics**
 - **Primary:** multi-class log loss.
 - **Secondary:** RPS (ranked probability score, which respects calm < normal < turbulent), balanced accuracy, calibration plot, switch rate, and a check for bimodal outputs (high P(calm) and P(turbulent) together).
+- **Per-class results** (added at the phase 1 gate, before any model was run): recall, precision and log loss for calm, normal and turbulent separately. Reporting only; they do not affect model selection or the pass rule.
 
 **Champion rule:** the rung with the lowest mean dev log loss becomes the **champion**. Only the champion gets the formal test.
 
