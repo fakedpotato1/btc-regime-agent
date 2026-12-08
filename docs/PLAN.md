@@ -136,8 +136,8 @@ The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend
 | # | Phase | Dates | Output | Gate |
 |---|---|---|---|---|
 | 0 | Setup | Dec 8 | `.venv`, this plan frozen | Plan approved |
-| 1 | Data prep + EDA (2a) | Dec 8–11 | `01_eda.ipynb`: quality checks, calendar, features, GMM clustering on vol features, regime profiles, label transition matrix, common evaluation set size | Labels persistent and sensible; clusters agree with rule-based labels |
-| 2 | Models (2b) | Dec 12–17 | `02_model.ipynb`: rungs 0–4 on dev folds → champion → test once → save model | **Hard freeze Dec 17**, results recorded against the pass rule |
+| 1 | Data prep + EDA (2a) | Dec 8–11 | `notebooks/btc_vol_regime.ipynb`, Part A: quality checks, calendar, features, GMM clustering on vol features, regime profiles, label transition matrix, common evaluation set size | Labels persistent and sensible; clusters agree with rule-based labels |
+| 2 | Models (2b) | Dec 12–17 | Same notebook, Part B: rungs 0–4 on dev folds → champion → test once → save model | **Hard freeze Dec 17**, results recorded against the pass rule |
 | 3 | Backtest tool | Dec 18–20 | Backtest module: predicted and oracle splits, turnover fees | Reconciles with a manual check |
 | 4 | RAG (2c) | Dec 20–23 | Docs, chunks, embeddings, MongoDB retrieval, ≥5 test questions | Retrieval finds the right passages |
 | 5 | Agent + API (2d) | Dec 23–27 | Three tools, FastAPI endpoints | End-to-end demo request works |
