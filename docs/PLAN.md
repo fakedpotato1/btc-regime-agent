@@ -101,6 +101,17 @@ Volatility-level features are **relative**: each is measured against its own tra
 - LightGBM: a 12-combination grid. max_depth ∈ {2, 3}, num_leaves ∈ {4, 8}, n_estimators ∈ {50, 100, 150}; fixed min_child_samples = 50, learning_rate = 0.05, colsample_bytree = 0.7, reg_lambda = 1.
 - Estimation window: expanding.
 
+**Implementation details (fixed at the phase 1 gate, before any model was run)**
+- **Embargo in code:** training rows are dated ≤ validation start − 8 days, so their targets end before validation starts.
+- **Rows:** only common-evaluation-set rows, for training and scoring. No imputation is needed, and every rung sees identical days.
+- **Scaling (logistic regression):** a standard scaler is fitted on each training fold only and applied to its validation block. It is not a rolling scaler: drift is already handled by the `rel_` features.
+- **Rung 0b:** add-one (Laplace) smoothing on the transition table, so an unseen transition cannot give infinite log loss.
+- **Rung 1:** σ is the residual standard deviation on the training fold only.
+- **Hysteresis trigger:** the champion's predicted calls switch more often than the labels do on dev (0.98 per week).
+- **Test refit:** every rung is retrained on all dev common-set rows with its tuned settings.
+- **Bootstrap:** circular block bootstrap of the daily log-loss difference (champion − 0b), 2,000 resamples, 95% two-sided CI. Pass if the upper bound is < 0.
+- **Seeds:** fixed at 42 for LightGBM and the bootstrap.
+
 **Metrics**
 - **Primary:** multi-class log loss.
 - **Secondary:** RPS (ranked probability score, which respects calm < normal < turbulent), balanced accuracy, calibration plot, switch rate, and a check for bimodal outputs (high P(calm) and P(turbulent) together).
