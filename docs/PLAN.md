@@ -122,7 +122,7 @@ Volatility-level features are **relative**: each is measured against its own tra
 
 **Pass rule:** the champion passes if its BTC-test log loss beats rung 0b, with a 95% **block-bootstrap** CI of the improvement that excludes 0. Blocks are 30 days; 7 and 60 days are reported as a sensitivity check. The other rungs are reported descriptively. Results are reported whatever they are.
 
-**Hysteresis** (only if the dev switch rate is high): enter turbulent at P > 0.60, leave at P < 0.40. It affects only the hard regime calls, the switch rate and the backtest, never log loss or model selection.
+**Hysteresis** (only if the dev switch rate is high): enter turbulent at P > 0.60, leave at P < 0.40. It affects only the hard regime calls, the switch rate and the backtest, never log loss or model selection. When it applies, a non-turbulent call is the more likely of calm and normal (this tie-break was written in B6, after the dev results; it never affects log loss, selection or the pass rule).
 
 ## 7. Regime-split backtest (the agent's action tool)
 
@@ -143,6 +143,8 @@ Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent 
 3. **Backtest report:** runs the section 7 backtest and saves it to MongoDB.
 
 The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend, backend and MongoDB; the images go on Docker Hub.
+
+**Which model the app serves (fixed at the phase 2 freeze, before the test):** the frozen champion, whatever the test says, always shown next to the persistence baseline. If the champion fails the pass rule, the app states plainly that its forecast has not been shown to beat persistence.
 
 ## 9. Timeline and gates
 
