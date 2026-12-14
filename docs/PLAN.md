@@ -130,16 +130,20 @@ Volatility-level features are **relative**: each is measured against its own tra
 
 **Engine:** our own vectorised engine in `src/backtest.py`. Each bar: net return = position × asset return − fee × |position change|. `backtesting.py` is used only as a dev/test reference check, not shipped in the app.
 
-**Config:** every run is defined by one config, validated by a pydantic schema (TOML files for humans, the same fields as JSON for the agent). A result stores its config and a hash of it, so every report can be reproduced exactly.
+**Config:** every run is one **TOML file** (the agent sends the same fields as JSON), validated by a pydantic schema. A result stores its config and a hash of it, so every report can be reproduced exactly.
+
+**Strategies are rules, not code.** A config defines `long_entry`, `long_exit`, `short_entry` and `short_exit` as expressions, e.g. `"rsi(close, 14) < 30 and close > ema(close, 200)"`. The engine parses them with Python's `ast` and allows only a whitelist: `open`, `high`, `low`, `close`, `volume`; `ema`, `sma`, `rsi`, `atr`, `highest`, `lowest`, `crosses_above`, `crosses_below`; numbers, comparisons, `and` / `or` / `not`. Anything else is rejected before running. Every building block looks only backwards, so **look-ahead is impossible by construction**, and no user code ever runs. The menu strategies are ready-made TOML files in `strategies/`, which double as worked examples.
+
+**Exits:** optional `take_profit` and `stop_loss` as a fraction of the entry price (e.g. 0.03 and 0.06). They are checked on **hourly** bars whatever the strategy timeframe and filled at exactly that price. If both are hit in the same hour, the stop loss is assumed first (conservative). After a TP/SL exit the position stays flat until the entry rule turns false and then true again, so it cannot re-enter instantly. A rule exit or an opposite entry also closes the position; an opposite entry flips it.
 
 | Item | Rule |
 |---|---|
 | Market | BTCUSDT perpetual futures, **long and short**, position in [−1, +1] × size multiplier (no leverage above 1) |
-| Strategies (menu) | EMA crossover (fast/slow; default 20/50), Donchian breakout (lookback), buy & hold. The LLM fills in parameters; it never writes code. |
+| Strategies | Ready-made: EMA crossover (default 20/50), Donchian breakout (default 20), buy & hold. Custom: any rule set in the whitelisted language above. |
 | Timeframes | 1h, 4h, 1d (4h and 1d resampled from usable hourly bars) |
 | Timing | Signal from a bar's close, applied from the next bar. Regime size is set at 00:00 UTC from day t's forecast and held for the next 24 h. |
 | Costs | Fee **0.06%** × \|position change\| (a long→short flip pays twice). **No funding, no slippage** (stated as a limitation). |
-| Trade definition | One direction held from entry to exit or flip. Size changes inside it do not start a new trade. |
+| Trade definition | One direction held from entry to exit (rule, TP, SL) or flip. Size changes inside it do not start a new trade. |
 
 **Regime forecasts used:** only out-of-sample predictions: the dev walk-forward predictions (2023-01-01 → 2024-12-24) and the frozen test predictions (2025-01-01 → 2026-11-16). No backtest uses a regime forecast before 2023.
 
@@ -163,7 +167,7 @@ Each rule is also run with the **persistence** baseline in place of HAR (A–C f
 
 **Metrics** (gross and net; Sharpe and Sortino with rf = 0, annualised by bars per year): total return, CAGR, volatility, Sharpe, Sortino, Calmar, max drawdown, max and average drawdown duration, exposure, turnover, fees paid, number of trades, win rate, profit factor, expectancy per trade, average holding time. Plus an equity curve against buy & hold with an underwater (drawdown) panel, and a per-predicted-regime breakdown (and the Oracle split).
 
-**Gate:** (1) a hand-calculated 10-bar example matches the engine exactly; (2) no look-ahead: changing future prices never changes past positions; (3) plain EMA 20/50 reconciles with `backtesting.py` on the core stats.
+**Gate:** (1) a hand-calculated 10-bar example matches the engine exactly, including one TP and one SL exit; (2) no look-ahead: changing future prices never changes past positions, for every ready-made strategy; (3) plain EMA 20/50 reconciles with `backtesting.py` on the core stats; (4) forbidden expressions (imports, attribute access, unknown names, `shift`) are rejected.
 
 **Output:** a JSON-ready dict (config, hash, metrics, series). Saving it to MongoDB happens in phase 5.
 
@@ -172,8 +176,8 @@ Each rule is also run with the **persistence** baseline in place of HAR (A–C f
 Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent (LangGraph), which has three tools:
 
 1. **Predict:** calls the saved champion model and returns P(regime).
-2. **Retrieve:** RAG over risk-management documents (volatility-regime papers, the Two Sigma article, Binance fee/margin docs, BIS reports), stored in a MongoDB vector index. Answers cite their sources.
-3. **Backtest report:** fills a section 7 config, runs the backtest and saves the report to MongoDB.
+2. **Retrieve:** RAG over risk-management documents plus a **strategy cookbook** (the rule language, indicator explanations, worked TOML examples). The rule grammar itself also sits in the backtest tool's description, so the agent never depends on retrieval to write a valid config. Documents: volatility-regime papers, the Two Sigma article, Binance fee/margin docs and BIS reports, stored in a MongoDB vector index. Answers cite their sources.
+3. **Backtest report:** fills a section 7 TOML config (ready-made or custom rules), runs the backtest and saves the report to MongoDB. Validation errors go back to the LLM so it can correct the config.
 
 The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend, backend and MongoDB; the images go on Docker Hub.
 
