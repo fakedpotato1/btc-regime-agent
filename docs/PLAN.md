@@ -124,15 +124,48 @@ Volatility-level features are **relative**: each is measured against its own tra
 
 **Hysteresis** (only if the dev switch rate is high): enter turbulent at P > 0.60, leave at P < 0.40. It affects only the hard regime calls, the switch rate and the backtest, never log loss or model selection. When it applies, a non-turbulent call is the more likely of calm and normal (this tie-break was written in B6, after the dev results; it never affects log loss, selection or the pass rule).
 
-## 7. Regime-split backtest (the agent's action tool)
+## 7. Regime-aware backtest (the agent's action tool)
 
-- **Strategy menu:** EMA crossover (lengths as parameters), 40-day trend, buy & hold. The LLM picks a strategy and fills in its parameters; it does not write code.
-- **Timing:** the signal is known at 00:00 UTC and the trade is filled at the next bar's open.
-- **Fees:** charged on turnover, |pos_t − pos_t−1| × fee rate, so churn is paid for.
-- **Two splits:**
-  - **Predicted regime:** the honest evidence.
-  - **Oracle (clairvoyant upper bound):** the realised regime, which uses future data. It is labelled as such in the UI and the report.
-- **Output:** Sharpe, max drawdown and return per regime, saved to MongoDB as a report.
+*Pre-registered at the start of phase 3 (2026-12-14), before any backtest was run.*
+
+**Engine:** our own vectorised engine in `src/backtest.py`. Each bar: net return = position × asset return − fee × |position change|. `backtesting.py` is used only as a dev/test reference check, not shipped in the app.
+
+**Config:** every run is defined by one config, validated by a pydantic schema (TOML files for humans, the same fields as JSON for the agent). A result stores its config and a hash of it, so every report can be reproduced exactly.
+
+| Item | Rule |
+|---|---|
+| Market | BTCUSDT perpetual futures, **long and short**, position in [−1, +1] × size multiplier (no leverage above 1) |
+| Strategies (menu) | EMA crossover (fast/slow; default 20/50), Donchian breakout (lookback), buy & hold. The LLM fills in parameters; it never writes code. |
+| Timeframes | 1h, 4h, 1d (4h and 1d resampled from usable hourly bars) |
+| Timing | Signal from a bar's close, applied from the next bar. Regime size is set at 00:00 UTC from day t's forecast and held for the next 24 h. |
+| Costs | Fee **0.06%** × \|position change\| (a long→short flip pays twice). **No funding, no slippage** (stated as a limitation). |
+| Trade definition | One direction held from entry to exit or flip. Size changes inside it do not start a new trade. |
+
+**Regime forecasts used:** only out-of-sample predictions: the dev walk-forward predictions (2023-01-01 → 2024-12-24) and the frozen test predictions (2025-01-01 → 2026-11-16). No backtest uses a regime forecast before 2023.
+
+**Sizing rules (multiplier on the strategy position):**
+
+| Rule | Multiplier |
+|---|---|
+| None | 1 |
+| A | 0.5 if the hysteresis call is turbulent, else 1 |
+| B | 1 − P(turbulent) |
+| C | P(calm) + 0.5·P(normal) + 0.25·P(turbulent) |
+| D | min(1, target vol ÷ forecast vol). HAR forecast vol = √(365·exp(ŷ)); target = median HAR forecast vol over the dev rows |
+| Oracle | Rule A using the realised regime `y`: a clairvoyant upper bound, labelled as such everywhere |
+
+Each rule is also run with the **persistence** baseline in place of HAR (A–C from its transition probabilities; D from the trailing 7-day realised vol), so HAR's added value is visible.
+
+**Selection and judgement (same discipline as phase 2):**
+- **Reference strategy:** EMA 20/50 on 1d, long/short.
+- **Choose** the HAR sizing rule on **2023-01-01 → 2024-12-24**: highest net Sharpe; ties within 0.05 go to the simplest (A < B < C < D).
+- **Judge** it **once** on **2025-01-01 → 2026-11-16**. "Helped" means a higher net Sharpe **and** a smaller max drawdown than the plain strategy, reported with a 30-day circular block bootstrap 95% CI of the daily return-based Sharpe difference. All other rules and strategies are descriptive only.
+
+**Metrics** (gross and net; Sharpe and Sortino with rf = 0, annualised by bars per year): total return, CAGR, volatility, Sharpe, Sortino, Calmar, max drawdown, max and average drawdown duration, exposure, turnover, fees paid, number of trades, win rate, profit factor, expectancy per trade, average holding time. Plus an equity curve against buy & hold with an underwater (drawdown) panel, and a per-predicted-regime breakdown (and the Oracle split).
+
+**Gate:** (1) a hand-calculated 10-bar example matches the engine exactly; (2) no look-ahead: changing future prices never changes past positions; (3) plain EMA 20/50 reconciles with `backtesting.py` on the core stats.
+
+**Output:** a JSON-ready dict (config, hash, metrics, series). Saving it to MongoDB happens in phase 5.
 
 ## 8. App architecture
 
@@ -140,7 +173,7 @@ Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent 
 
 1. **Predict:** calls the saved champion model and returns P(regime).
 2. **Retrieve:** RAG over risk-management documents (volatility-regime papers, the Two Sigma article, Binance fee/margin docs, BIS reports), stored in a MongoDB vector index. Answers cite their sources.
-3. **Backtest report:** runs the section 7 backtest and saves it to MongoDB.
+3. **Backtest report:** fills a section 7 config, runs the backtest and saves the report to MongoDB.
 
 The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend, backend and MongoDB; the images go on Docker Hub.
 
@@ -153,7 +186,7 @@ The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend
 | 0 | Setup | Dec 8 | `.venv`, this plan frozen | Plan approved |
 | 1 | Data prep + EDA (2a) | Dec 8–11 | `notebooks/btc_vol_regime.ipynb`, Part A: quality checks, calendar, features, GMM clustering on vol features, regime profiles, label transition matrix, common evaluation set size | Labels persistent and sensible; clusters agree with rule-based labels |
 | 2 | Models (2b) | Dec 12–17 | Same notebook, Part B: rungs 0–4 on dev folds → champion → test once → save model | **Hard freeze Dec 17**, results recorded against the pass rule |
-| 3 | Backtest tool | Dec 18–20 | Backtest module: predicted and oracle splits, turnover fees | Reconciles with a manual check |
+| 3 | Backtest tool | Dec 14–18 | `src/backtest.py` + config schema; notebook Part C: sizing rule chosen on 2023–24, judged once on 2025–26 | Hand check, no-look-ahead test, reconciles with `backtesting.py` |
 | 4 | RAG (2c) | Dec 20–23 | Docs, chunks, embeddings, MongoDB retrieval, ≥5 test questions | Retrieval finds the right passages |
 | 5 | Agent + API (2d) | Dec 23–27 | Three tools, FastAPI endpoints | End-to-end demo request works |
 | 6 | Frontend + Docker (2e) | Dec 27–30 | Streamlit, Compose, Docker Hub | Starts with one command on a clean machine |
