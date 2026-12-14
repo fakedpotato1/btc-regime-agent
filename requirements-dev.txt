@@ -1,3 +1,4 @@
 -r requirements.txt
 # Dev/test only (AGPL reference check for the backtest gate; not shipped in the app)
 backtesting==0.6.6
+pytest==9.2.0

@@ -1,0 +1,19 @@
+# Buy & hold: the benchmark.
+[meta]
+name = "buy_and_hold"
+description = "Always long."
+
+[market]
+timeframe = "1d"
+direction = "long_only"
+
+[rules]
+long_entry = "true"
+
+[sizing]
+rule = "none"
+
+[backtest]
+start = "2023-01-01"
+end   = "2024-12-24"
+fee   = 0.0006

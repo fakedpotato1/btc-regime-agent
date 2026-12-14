@@ -1,0 +1,25 @@
+# Worked example (not a menu default): MACD signal-line cross on 4h bars, with take profit and stop loss.
+[meta]
+name = "macd_cross_tp_sl"
+description = "Long when the MACD line crosses above its signal line, short on the opposite cross; +3% take profit, -6% stop loss."
+
+[market]
+timeframe = "4h"
+direction = "long_short"
+
+[rules]
+long_entry  = "crosses_above(macd_line(close, 12, 26), macd_signal(close, 12, 26, 9))"
+short_entry = "crosses_below(macd_line(close, 12, 26), macd_signal(close, 12, 26, 9))"
+
+[exits]
+take_profit = 0.03
+stop_loss   = 0.06
+
+[sizing]
+rule  = "D"
+model = "har"
+
+[backtest]
+start = "2023-01-01"
+end   = "2024-12-24"
+fee   = 0.0006

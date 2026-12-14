@@ -1,0 +1,20 @@
+# EMA 20/50 crossover, long/short, daily. The pre-registered reference strategy (plan section 7).
+[meta]
+name = "ema_cross_20_50"
+description = "Long when the 20-day EMA is above the 50-day EMA, short when below."
+
+[market]
+timeframe = "1d"
+direction = "long_short"
+
+[rules]
+long_entry  = "ema(close, 20) > ema(close, 50)"
+short_entry = "ema(close, 20) < ema(close, 50)"
+
+[sizing]
+rule = "none"
+
+[backtest]
+start = "2023-01-01"
+end   = "2024-12-24"
+fee   = 0.0006
