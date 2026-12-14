@@ -128,7 +128,7 @@ Volatility-level features are **relative**: each is measured against its own tra
 
 *Pre-registered at the start of phase 3 (2026-12-14), before any backtest was run.*
 
-**Engine:** our own vectorised engine in `src/backtest.py`. Each bar: net return = position × asset return − fee × |position change|. `backtesting.py` is used only as a dev/test reference check, not shipped in the app.
+**Engine:** our own engine in `src/backtest/`, with **futures accounting**: each trade sets a number of units so that exposure = direction × regime multiplier × equity; the units are then held (no hidden rebalancing), P&L = units × price change, and the fee = fee rate × traded notional. `backtesting.py` is used only as a dev/test reference check, not shipped in the app.
 
 **Config:** every run is one **TOML file** (the agent sends the same fields as JSON), validated by a pydantic schema. A result stores its config and a hash of it, so every report can be reproduced exactly.
 
@@ -142,7 +142,7 @@ Volatility-level features are **relative**: each is measured against its own tra
 | Strategies | Ready-made: EMA crossover (default 20/50), Donchian breakout (default 20), buy & hold. Custom: any rule set in the whitelisted language above. |
 | Timeframes | 1h, 4h, 1d (4h and 1d resampled from usable hourly bars) |
 | Timing | Signal from a bar's close, applied from the next bar. Regime size is set at 00:00 UTC from day t's forecast and held for the next 24 h. |
-| Costs | Fee **0.06%** × \|position change\| (a long→short flip pays twice). **No funding, no slippage** (stated as a limitation). |
+| Costs | Fee **0.06%** × traded notional (a long→short flip pays twice). **No funding, no slippage** (stated as a limitation). |
 | Trade definition | One direction held from entry to exit (rule, TP, SL) or flip. Size changes inside it do not start a new trade. |
 
 **Regime forecasts used:** only out-of-sample predictions: the dev walk-forward predictions (2023-01-01 → 2024-12-24), the fold-4 model's predictions for the 7 embargo days (2024-12-25 → 12-31, still out-of-sample), and the frozen test predictions (2025-01-01 → 2026-11-16). A forecast made at day t's close sizes day t+1, so regime-sized runs start on 2023-01-02. A day with no forecast (the 5 dropped dev days) keeps the previous day's sizing.

@@ -3,8 +3,11 @@
 Mechanics (plan section 7):
   * Rules are evaluated at the close of each strategy bar (1h, 4h or 1d) and act from the
     open of the next hourly bar.
-  * Position = direction (-1, 0, +1) x regime multiplier (decided at the previous day's close).
-  * Fee = fee rate x |position change|, charged on every entry, exit, flip and resize.
+  * Futures accounting: at each trade the engine buys or sells UNITS so that exposure =
+    direction (-1, 0, +1) x regime multiplier x equity; units are then held (no hidden
+    rebalancing) and P&L = units x price change. The multiplier is decided at the previous
+    day's close; a changed multiplier resizes the units at 00:00 UTC.
+  * Fee = fee rate x traded notional, on every entry, exit, flip and resize.
   * Take profit / stop loss are checked on every hourly bar against the entry price and filled
     exactly at that price (or at the open if the hour gaps through the stop). If both are hit
     in the same hour, the stop loss is assumed first.
@@ -28,7 +31,7 @@ from .sizing import daily_multiplier, hourly_multiplier
 class BacktestResult:
     config: BacktestConfig
     config_hash: str
-    hourly: pd.DataFrame          # equity, gross_equity, position, direction, multiplier, fee_paid, benchmark
+    hourly: pd.DataFrame          # equity, gross_equity, position (exposure), direction, multiplier, fee_paid, benchmark
     trades: pd.DataFrame          # one row per trade
     metrics: dict = field(default_factory=dict)   # filled in by metrics.py (C3)
 
@@ -80,7 +83,8 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
     trades = []
 
     eq = gross = 1.0
-    pos, direction, fees = 0.0, 0, 0.0
+    q = qg = 0.0                     # units held (net and gross books); target = intended exposure
+    target, direction, fees = 0.0, 0, 0.0
     entry_px, entry_time, entry_eq = np.nan, None, None
     pending, pending_why = None, None
     armed = {1: True, -1: True}
@@ -110,6 +114,13 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
                 return 0, "exit rule"
         return None, None
 
+    def pay(notional):
+        """Charge the fee on a traded notional; fee_paid accumulates it as a fraction of equity."""
+        nonlocal eq, fees
+        cost = fee * notional
+        fees += cost / eq
+        eq -= cost
+
     def close_trade(t, px, why):
         trades.append({"entry_time": entry_time, "exit_time": t, "side": "long" if direction == 1 else "short",
                        "entry_price": entry_px, "exit_price": px, "return": eq / entry_eq - 1, "exit_reason": why})
@@ -121,23 +132,27 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
         i = first + j
         ref = c[i - 1] if i > 0 else o[i]
         new_dir = direction if pending is None else pending
-        new_pos = new_dir * mult[j]
-        # 1) carry the old position from the previous close to this open
-        eq *= 1 + pos * (o[i] / ref - 1)
-        gross *= 1 + pos * (o[i] / ref - 1)
+        new_target = new_dir * mult[j]
+        # 1) carry the held units from the previous close to this open
+        eq += q * (o[i] - ref)
+        gross += qg * (o[i] - ref)
         # 2) trade at the open: direction change and/or regime resize
         if new_dir != direction:
             if direction != 0:
-                cost = fee * abs(pos); eq *= 1 - cost; fees += cost
+                pay(abs(q) * o[i])
                 close_trade(hours[j], o[i], pending_why)
                 if pending_why == "exit rule":
                     armed[direction] = False
+                q = qg = 0.0
             if new_dir != 0:
                 entry_px, entry_time, entry_eq = o[i], hours[j], eq
-                cost = fee * abs(new_pos); eq *= 1 - cost; fees += cost
-        elif new_pos != pos:
-            cost = fee * abs(new_pos - pos); eq *= 1 - cost; fees += cost
-        pos, direction, pending, ref = new_pos, new_dir, None, o[i]
+                q, qg = new_target * eq / o[i], new_target * gross / o[i]
+                pay(abs(q) * o[i])
+        elif new_dir != 0 and new_target != target:            # regime resize, same direction
+            q_new = new_target * eq / o[i]
+            pay(abs(q_new - q) * o[i])
+            q, qg = q_new, new_target * gross / o[i]
+        target, direction, pending, ref = new_target, new_dir, None, o[i]
         # 3) intrahour take profit / stop loss, else mark to the close
         exited = False
         if direction != 0 and (tp or sl):
@@ -150,23 +165,24 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
                     px = min(sl_px, o[i]) if direction == 1 else max(sl_px, o[i])
                 else:
                     px = tp_px
-                eq *= 1 + pos * (px / ref - 1); gross *= 1 + pos * (px / ref - 1)
-                cost = fee * abs(pos); eq *= 1 - cost; fees += cost
+                eq += q * (px - ref); gross += qg * (px - ref)
+                pay(abs(q) * px)
                 close_trade(hours[j], px, "stop loss" if hit_sl else "take profit")
                 armed[direction] = False
-                pos, direction, exited = 0.0, 0, True
+                q = qg = target = 0.0
+                direction, exited = 0, True
         if not exited:
-            eq *= 1 + pos * (c[i] / ref - 1)
-            gross *= 1 + pos * (c[i] / ref - 1)
+            eq += q * (c[i] - ref)
+            gross += qg * (c[i] - ref)
         # 4) strategy-bar close: decide what happens at the next open
         if is_close[i]:
             pending, pending_why = decide(i)
-        for k, v in [("equity", eq), ("gross_equity", gross), ("position", pos),
+        for k, v in [("equity", eq), ("gross_equity", gross), ("position", q * c[i] / eq if q else 0.0),
                      ("direction", direction), ("fee_paid", fees)]:
             rec[k][j] = v
 
     if direction != 0:                                         # close what is still open at the end
-        cost = fee * abs(pos); eq *= 1 - cost; fees += cost
+        pay(abs(q) * c[first + n - 1])
         close_trade(hours[-1], c[first + n - 1], "end of test")
         rec["equity"][-1], rec["fee_paid"][-1] = eq, fees
 

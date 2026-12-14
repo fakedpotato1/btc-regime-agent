@@ -50,11 +50,13 @@ def hourly():
     return make_hourly()
 
 
-def test_buy_and_hold_equals_price_change_minus_two_fees(hourly):
+def test_buy_and_hold_futures_accounting(hourly):
     r = run_backtest(cfg({"long_entry": "true"}, direction="long_only"), hourly)
     h = hourly.loc["2023-01-02":"2023-03-31 23:00"]
-    # signal at the 2023-01-01 23:00 close -> long from the 2023-01-02 00:00 open; closed at the last close
-    want = h.close.iloc[-1] / h.open.iloc[0] * (1 - FEE) ** 2
+    # signal at the 2023-01-01 23:00 close -> buy 1/open units at the 2023-01-02 00:00 open (fee f),
+    # hold them, sell at the last close (fee f x exit notional): equity = (1 + R)(1 - f) - f
+    growth = h.close.iloc[-1] / h.open.iloc[0]
+    want = growth * (1 - FEE) - FEE
     assert r.hourly.equity.iloc[-1] == pytest.approx(want, rel=1e-12)
     assert r.hourly.gross_equity.iloc[-1] == pytest.approx(h.close.iloc[-1] / h.open.iloc[0], rel=1e-12)
     assert len(r.trades) == 1 and r.trades.exit_reason.iloc[0] == "end of test"
@@ -74,8 +76,8 @@ def test_flip_pays_fee_twice(hourly):
     flat = cfg({"long_entry": "true"}, direction="long_only", fee=0.0)
     both = cfg({"long_entry": "close > prev(close, 1)", "short_entry": "close < prev(close, 1)"})
     r = run_backtest(both, hourly)
-    turnover = r.hourly.position.diff().abs().sum() + abs(r.hourly.position.iloc[0]) + abs(r.hourly.position.iloc[-1])
-    assert r.hourly.fee_paid.iloc[-1] == pytest.approx(FEE * turnover, rel=1e-9)
+    # every trade pays one entry fee and one exit fee, each about f x equity (exposure ~ 1)
+    assert r.hourly.fee_paid.iloc[-1] == pytest.approx(FEE * 2 * len(r.trades), rel=0.01)
     assert (r.trades.exit_reason == "flip").any()
     assert run_backtest(flat, hourly).hourly.fee_paid.iloc[-1] == 0
 
@@ -119,8 +121,14 @@ def test_regime_multiplier_uses_previous_days_forecast(hourly):
     fc = make_forecasts()
     r = run_backtest(cfg({"long_entry": "true"}, direction="long_only", sizing={"rule": "B"}), hourly, fc)
     want = 1 - fc.loc["2023-01-09", "har_p_turbulent"]          # forecast made at the close of Jan 9
-    got = r.hourly.loc["2023-01-10 00:00":"2023-01-10 23:00", "position"]
-    assert np.allclose(got, want)
+    day = r.hourly.loc["2023-01-10 00:00":"2023-01-10 23:00"]
+    assert np.allclose(day["multiplier"], want)
+    # units are set at the 00:00 open to `want` x equity, so exposure at the 00:00 open is exactly `want`
+    first = day.iloc[0]
+    o = make_hourly().loc["2023-01-10 00:00", ["open", "close"]]
+    units = first["position"] * first["equity"] / o["close"]
+    eq_at_open = first["equity"] - units * (o["close"] - o["open"])
+    assert units * o["open"] / eq_at_open == pytest.approx(want, rel=1e-3)
 
 
 def test_sizing_rules_stay_in_bounds():
