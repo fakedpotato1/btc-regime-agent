@@ -134,7 +134,7 @@ Volatility-level features are **relative**: each is measured against its own tra
 
 **Strategies are rules, not code.** A config defines `long_entry`, `long_exit`, `short_entry` and `short_exit` as expressions, e.g. `"rsi(close, 14) < 30 and close > ema(close, 200)"`. The engine parses them with Python's `ast` and allows only a whitelist: `open`, `high`, `low`, `close`, `volume`; `ema`, `sma`, `rsi`, `atr`, `highest`, `lowest`, `macd_line`, `macd_signal`, `macd_hist`, `crosses_above`, `crosses_below`; numbers, comparisons, `and` / `or` / `not`. Anything else is rejected before running. Every building block looks only backwards, so **look-ahead is impossible by construction**, and no user code ever runs. MACD is three single-output functions (defaults 12/26/9): `macd_line(close, 12, 26)` = EMA12 − EMA26, `macd_signal(close, 12, 26, 9)` = EMA9 of the MACD line, `macd_hist(close, 12, 26, 9)` = line − signal. One function per output keeps the grammar free of tuples and attribute access. The menu strategies are ready-made TOML files in `strategies/`, which double as worked examples.
 
-**Exits:** optional `take_profit` and `stop_loss` as a fraction of the entry price (e.g. 0.03 and 0.06). They are checked on **hourly** bars whatever the strategy timeframe and filled at exactly that price. If both are hit in the same hour, the stop loss is assumed first (conservative). After a TP/SL exit the position stays flat until the entry rule turns false and then true again, so it cannot re-enter instantly. A rule exit or an opposite entry also closes the position; an opposite entry flips it.
+**Exits:** optional `take_profit` and `stop_loss` as a fraction of the entry price (e.g. 0.03 and 0.06). They are checked on **hourly** bars whatever the strategy timeframe and filled at exactly that price. If both are hit in the same hour, the stop loss is assumed first (conservative). After any exit (TP, SL or exit rule) that side stays flat until its entry rule turns false and then true again, so it cannot re-enter instantly. A rule exit or an opposite entry also closes the position; an opposite entry flips it.
 
 | Item | Rule |
 |---|---|
@@ -145,7 +145,7 @@ Volatility-level features are **relative**: each is measured against its own tra
 | Costs | Fee **0.06%** × \|position change\| (a long→short flip pays twice). **No funding, no slippage** (stated as a limitation). |
 | Trade definition | One direction held from entry to exit (rule, TP, SL) or flip. Size changes inside it do not start a new trade. |
 
-**Regime forecasts used:** only out-of-sample predictions: the dev walk-forward predictions (2023-01-01 → 2024-12-24) and the frozen test predictions (2025-01-01 → 2026-11-16). No backtest uses a regime forecast before 2023.
+**Regime forecasts used:** only out-of-sample predictions: the dev walk-forward predictions (2023-01-01 → 2024-12-24), the fold-4 model's predictions for the 7 embargo days (2024-12-25 → 12-31, still out-of-sample), and the frozen test predictions (2025-01-01 → 2026-11-16). A forecast made at day t's close sizes day t+1, so regime-sized runs start on 2023-01-02. A day with no forecast (the 5 dropped dev days) keeps the previous day's sizing.
 
 **Sizing rules (multiplier on the strategy position):**
 
@@ -162,7 +162,7 @@ Each rule is also run with the **persistence** baseline in place of HAR (A–C f
 
 **Selection and judgement (same discipline as phase 2):**
 - **Reference strategy:** EMA 20/50 on 1d, long/short.
-- **Choose** the HAR sizing rule on **2023-01-01 → 2024-12-24**: highest net Sharpe; ties within 0.05 go to the simplest (A < B < C < D).
+- **Choose** the HAR sizing rule on **2023-01-02 → 2024-12-24**: highest net Sharpe; ties within 0.05 go to the simplest (A < B < C < D).
 - **Judge** it **once** on **2025-01-01 → 2026-11-16**. "Helped" means a higher net Sharpe **and** a smaller max drawdown than the plain strategy, reported with a 30-day circular block bootstrap 95% CI of the daily return-based Sharpe difference. All other rules and strategies are descriptive only.
 
 **Metrics** (gross and net; Sharpe and Sortino with rf = 0, annualised by bars per year): total return, CAGR, volatility, Sharpe, Sortino, Calmar, max drawdown, max and average drawdown duration, exposure, turnover, fees paid, number of trades, win rate, profit factor, expectancy per trade, average holding time. Plus an equity curve against buy & hold with an underwater (drawdown) panel, and a per-predicted-regime breakdown (and the Oracle split).

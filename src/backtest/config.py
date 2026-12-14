@@ -18,7 +18,7 @@ from .rules import parse_rule
 
 DATA_START = date(2020, 4, 1)          # first warm-up day of the clean dataset
 DATA_END = date(2026, 11, 23)          # last day of hourly data
-FORECAST_START = date(2023, 1, 1)      # first day with an out-of-sample regime forecast
+FORECAST_START = date(2023, 1, 2)      # first day traded on an out-of-sample forecast (made 2023-01-01)
 FORECAST_END = date(2026, 11, 16)      # last day with a known 7-day outcome
 
 

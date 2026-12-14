@@ -20,6 +20,6 @@ rule  = "D"
 model = "har"
 
 [backtest]
-start = "2023-01-01"
+start = "2023-01-02"
 end   = "2024-12-24"
 fee   = 0.0006
