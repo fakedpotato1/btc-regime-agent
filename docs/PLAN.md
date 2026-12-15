@@ -180,7 +180,6 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 
 - **Regime sizing on the compression example:** rule A raised the Sharpe in both windows (1.36 → 1.45 on 2023-24; 0.12 → 0.28 on 2025-26), but neither gain is distinguishable from luck. Exploratory.
 - **Not clean evidence:** 2025-26 prices were already seen in earlier testing, which also covered the first two ideas and rejected about 90 others. Some selection luck is expected.
-- **Background reading:** `reports/BTC liquidity sweep reversal evidence.md`.
 
 ## 8. App architecture
 
