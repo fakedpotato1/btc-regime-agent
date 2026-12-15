@@ -208,6 +208,18 @@ Their 2025-26 results are therefore reported as *historical*, never as clean out
 
 **Port check:** `channel_break_60_300` run on ETH with the original 0.055% fee gives 820 trades and profit factor 1.173, against 879 and 1.164 in the original Freqtrade run; 718 trades share the same entry hour and side. Known differences: Binance spot instead of Bybit perpetual prices, no funding, and no re-entry until the entry condition has been false once.
 
+**Results (run 2026-12-15):**
+
+| Strategy | Window | Net return | Sharpe | Max drawdown | Trades |
+|---|---|---|---|---|---|
+| Compression 4h | dev 2020-06 → 2024 | +70.4% | 0.65 | −26.0% | 116 |
+| Compression 4h | 2025-26 (historical) | +1.3% | 0.12 | −20.4% | 46 |
+| Channel 60/300 1h | dev 2020-06 → 2024 | −62.3% (−17.0% before fees) | −0.52 | −63.2% | 655 |
+| Channel 60/300 1h | 2025-26 (historical) | −2.6% | 0.07 | −25.7% | 281 |
+
+- **Channel 60/300 was removed from `strategies/`** at the author's decision: it does not transfer from ETH to BTC. It still counts as a strategy tried.
+- **Compression stays.** HAR rule A raised its Sharpe and cut its drawdown in both windows (2023-24: 1.36 → 1.45; 2025-26: 0.12 → 0.28), but neither gain is distinguishable from luck (95% CIs [−0.07, +0.28] and [−0.00, +0.34]). Exploratory only, and one of many combinations examined.
+
 ## 8. App architecture
 
 Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent (LangGraph), which has three tools:
