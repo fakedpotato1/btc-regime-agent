@@ -241,6 +241,14 @@ Their 2025-26 results are therefore reported as *historical*, never as clean out
 
 **Caveat:** 2025-26 BTC prices have been looked at many times in this project and in the author's earlier research, so even a pass would need confirmation on new data.
 
+**Result (run 2026-12-15): rejected.** Reproduce with `python scripts/liquidity_sweep_dev.py`.
+
+- **Step 1, no support.** Primary test (410 sweeps): mean move over 12 hours −5.6 bps before fees, 95% CI [−26.7, +15.8]; minus matched controls +0.7 bps [−25.7, +27.1]. Sweeps did not reverse more than similar moves that left the level intact.
+- **Step 2, all nine settings lost money, before and after fees.** Net Sharpe from −0.34 to −1.14; best-of-nine p = 0.99. Higher volume thresholds lost less in most cases, largely because they traded less. The plateau rule chose N = 168, V = 2.5 (dev: −31.7%, Sharpe −0.64, 130 trades).
+- **Step 3, one run on 2025-26:** −5.3% net (+1.8% before fees), Sharpe −0.17, max drawdown −15.0%, 60 trades, profit factor 0.93.
+
+Not added to `strategies/`. No further sweep variants are tested on this data.
+
 ## 8. App architecture
 
 Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent (LangGraph), which has three tools:
