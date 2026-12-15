@@ -57,7 +57,7 @@ class Exits(_Strict):
 
 
 class Sizing(_Strict):
-    rule: Literal["none", "A", "B", "C", "D"] = "none"
+    rule: Literal["none", "A", "B", "C", "D", "E", "F", "G"] = "none"
     model: Literal["har", "persistence", "oracle"] = "har"
 
 
@@ -91,7 +91,7 @@ class BacktestConfig(_Strict):
             raise ValueError(f"regime sizing needs out-of-sample forecasts, which exist only for "
                              f"{FORECAST_START} .. {FORECAST_END}; change the dates or use sizing.rule = 'none'")
         if self.sizing.model == "oracle" and self.sizing.rule != "A":
-            raise ValueError("the oracle (clairvoyant upper bound) is only defined for sizing rule 'A'")
+            raise ValueError("the oracle (perfect-forecast reference, not tradable) is only defined for sizing rule 'A'")
         return self
 
     def config_hash(self) -> str:

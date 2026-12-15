@@ -133,11 +133,21 @@ def test_regime_multiplier_uses_previous_days_forecast(hourly):
 
 def test_sizing_rules_stay_in_bounds():
     fc = make_forecasts()
-    for rule in "ABCD":
+    for rule in "ABCDEFG":
         for model in ["har", "persistence"]:
             m = daily_multiplier(rule, model, fc)
             assert m.between(0, 1).all(), (rule, model)
     assert set(daily_multiplier("A", "oracle", fc).unique()) <= {0.5, 1.0}
+
+
+def test_trend_friendly_rules_hand_check():
+    # a surely-calm, a surely-normal and a surely-turbulent day, then a mixed one
+    idx = pd.date_range("2023-01-01", periods=4, freq="D", tz="UTC")
+    fc = pd.DataFrame([[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.3, 0.2]], index=idx,
+                      columns=["har_p_calm", "har_p_normal", "har_p_turbulent"], dtype=float)
+    assert np.allclose(daily_multiplier("E", "har", fc), [0.5, 1, 1, 0.5])
+    assert np.allclose(daily_multiplier("F", "har", fc), [0, 1, 1, 0.5])
+    assert np.allclose(daily_multiplier("G", "har", fc), [0.25, 0.5, 1, 0.475])
 
 
 def test_missing_forecast_day_keeps_previous_sizing():

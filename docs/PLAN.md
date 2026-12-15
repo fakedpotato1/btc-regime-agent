@@ -156,7 +156,7 @@ Volatility-level features are **relative**: each is measured against its own tra
 | B | 1 − P(turbulent) |
 | C | P(calm) + 0.5·P(normal) + 0.25·P(turbulent) |
 | D | min(1, target vol ÷ forecast vol). HAR forecast vol = √(365·exp(ŷ)); target = median HAR forecast vol over the dev rows |
-| Oracle | Rule A using the realised regime `y`: a clairvoyant upper bound, labelled as such everywhere |
+| Oracle | Rule A using the realised regime `y`: a perfect-forecast reference, not tradable, labelled as such everywhere (see amendment 1) |
 
 Each rule is also run with the **persistence** baseline in place of HAR (A–C from its transition probabilities; D from the trailing 7-day realised vol), so HAR's added value is visible.
 
