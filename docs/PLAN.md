@@ -165,6 +165,20 @@ Each rule is also run with the **persistence** baseline in place of HAR (A–C f
 - **Choose** the HAR sizing rule on **2023-01-02 → 2024-12-24**: highest net Sharpe; ties within 0.05 go to the simplest (A < B < C < D).
 - **Judge** it **once** on **2025-01-01 → 2026-11-16**. "Helped" means a higher net Sharpe **and** a smaller max drawdown than the plain strategy, reported with a 30-day circular block bootstrap 95% CI of the daily return-based Sharpe difference. All other rules and strategies are descriptive only.
 
+**Amendment 1 (2026-12-15): trend-friendly sizing rules E-G.** Written *after* seeing the 2023-24 results for rules A-D and the per-regime breakdowns, and before any E-G run or any sized run on 2025-26. It is therefore exploratory, not part of the original pre-registration.
+
+| Rule | Multiplier | Mirror of |
+|---|---|---|
+| E | 0.5 if the hysteresis call is calm, else 1 | A |
+| F | 1 − P(calm) | B |
+| G | 0.25·P(calm) + 0.5·P(normal) + P(turbulent) | C |
+
+- **Why:** A-D shrink positions in turbulence, where the trend strategies earned much of their return by *realised* regime. The split by HAR's *predicted* regime is mixed (Donchian did worst in predicted turbulence), so this is a hypothesis to test, not a finding.
+- **Choose** one of E-G on the same strategy, window and tie-break as above (E < F < G).
+- **C6:** rule A remains the **primary** judgement, unchanged. The E-G winner is run at the same time as a **secondary, exploratory** one with the same "helped" criteria, and is reported as such whatever it shows. No further rules are added before C6.
+- **Disclosure:** the plain (unsized) EMA 20/50 and Donchian returns on 2025-26 were viewed on 2026-12-14, before this amendment. No sized run has been made on that period.
+- **Naming:** the Oracle is a **perfect-forecast reference for rule A**, not an upper bound: on 2023-24 HAR rule A had a slightly higher Sharpe than it.
+
 **Metrics** (gross and net; Sharpe and Sortino with rf = 0, annualised by bars per year): total return, CAGR, volatility, Sharpe, Sortino, Calmar, max drawdown, max and average drawdown duration, exposure, turnover, fees paid, number of trades, win rate, profit factor, expectancy per trade, average holding time. Plus an equity curve against buy & hold with an underwater (drawdown) panel, and a per-predicted-regime breakdown (and the Oracle split).
 
 **Gate:** (1) a hand-calculated 10-bar example matches the engine exactly, including one TP and one SL exit; (2) no look-ahead: changing future prices never changes past positions, for every ready-made strategy; (3) plain EMA 20/50 reconciles with `backtesting.py` on the core stats; (4) forbidden expressions (imports, attribute access, unknown names, `shift`) are rejected.
