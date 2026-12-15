@@ -52,10 +52,11 @@ def plot_equity(results: dict, title: str, path=None, log: bool = True):
     for ax in (top, bottom):
         ax.grid(axis="y", color="#eeeeee", lw=0.8)
         ax.spines[["top", "right"]].set_visible(False)
-    top.legend(loc="upper left", frameon=False)
+    rows = math.ceil(len(series) / 3)                  # legend sits above the plot, never over a line
+    top.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=3, frameon=False, borderaxespad=0.2)
     if single:
         bottom.legend(loc="lower left", frameon=False, fontsize=8.5)
-    top.set_title(title, loc="left", fontsize=11, color="#191919")
+    top.set_title(title, loc="left", fontsize=11, color="#191919", pad=10 + 17 * rows)
     fig.subplots_adjust(right=0.84)
     if path:
         fig.savefig(path, dpi=150, bbox_inches="tight")
