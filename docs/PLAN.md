@@ -126,130 +126,61 @@ Volatility-level features are **relative**: each is measured against its own tra
 
 ## 7. Regime-aware backtest (the agent's action tool)
 
-*Pre-registered at the start of phase 3 (2026-12-14), before any backtest was run.*
+**Purpose:** test whether sizing a position by the regime forecast helps after fees, and give the agent a safe backtest tool. Finding a profitable strategy is **not** a goal of this project; the strategies are only test vehicles.
 
-**Engine:** our own engine in `src/backtest/`, with **futures accounting**: each trade sets a number of units so that exposure = direction × regime multiplier × equity; the units are then held (no hidden rebalancing), P&L = units × price change, and the fee = fee rate × traded notional. `backtesting.py` is used only as a dev/test reference check, not shipped in the app.
+*Pre-registered on 2026-12-14, before any backtest. Condensed on 2026-12-15 after the results; the full original text is in git at tag `phase3-frozen`.*
 
-**Config:** every run is one **TOML file** (the agent sends the same fields as JSON), validated by a pydantic schema. A result stores its config and a hash of it, so every report can be reproduced exactly.
+**The tool**
+- **Engine:** our own, in `src/backtest/`, with futures accounting. Signals come from a closed bar and act at the next open, so there is no look-ahead.
+- **Config:** one TOML file (or the same fields as JSON) per run, validated by a schema and stored with a hash, so every result can be reproduced.
+- **Rules, not code:** strategies are text rules checked against a whitelist. No user or LLM code ever runs.
+- **Market:** BTCUSDT futures, long and short, at most 1× size, 1h / 4h / 1d bars. Fee 0.06% per side. No funding or slippage (a stated limitation).
+- **Output:** return, risk, drawdown and trade metrics against buy & hold, split by predicted regime, as a JSON-ready report.
 
-**Strategies are rules, not code.** A config defines `long_entry`, `long_exit`, `short_entry` and `short_exit` as expressions, e.g. `"rsi(close, 14) < 30 and close > ema(close, 200)"`. The engine parses them with Python's `ast` and allows only a whitelist: `open`, `high`, `low`, `close`, `volume`; `ema`, `sma`, `rsi`, `atr`, `highest`, `lowest`, `macd_line`, `macd_signal`, `macd_hist`, `crosses_above`, `crosses_below`; numbers, comparisons, `and` / `or` / `not`. Anything else is rejected before running. Every building block looks only backwards, so **look-ahead is impossible by construction**, and no user code ever runs. MACD is three single-output functions (defaults 12/26/9): `macd_line(close, 12, 26)` = EMA12 − EMA26, `macd_signal(close, 12, 26, 9)` = EMA9 of the MACD line, `macd_hist(close, 12, 26, 9)` = line − signal. One function per output keeps the grammar free of tuples and attribute access. The menu strategies are ready-made TOML files in `strategies/`, which double as worked examples.
+**Forecasts used:** out-of-sample only. Day t's forecast sizes day t+1, starting 2023-01-02.
 
-**Exits:** optional `take_profit` and `stop_loss` as a fraction of the entry price (e.g. 0.03 and 0.06). They are checked on **hourly** bars whatever the strategy timeframe and filled at exactly that price. If both are hit in the same hour, the stop loss is assumed first (conservative). After any exit (TP, SL or exit rule) that side stays flat until its entry rule turns false and then true again, so it cannot re-enter instantly. A rule exit or an opposite entry also closes the position; an opposite entry flips it.
-
-| Item | Rule |
-|---|---|
-| Market | BTCUSDT perpetual futures, **long and short**, position in [−1, +1] × size multiplier (no leverage above 1) |
-| Strategies | Ready-made: EMA crossover (default 20/50), Donchian breakout (default 20), buy & hold. Custom: any rule set in the whitelisted language above. |
-| Timeframes | 1h, 4h, 1d (4h and 1d resampled from usable hourly bars) |
-| Timing | Signal from a bar's close, applied from the next bar. Regime size is set at 00:00 UTC from day t's forecast and held for the next 24 h. |
-| Costs | Fee **0.06%** × traded notional (a long→short flip pays twice). **No funding, no slippage** (stated as a limitation). |
-| Trade definition | One direction held from entry to exit (rule, TP, SL) or flip. Size changes inside it do not start a new trade. |
-
-**Regime forecasts used:** only out-of-sample predictions: the dev walk-forward predictions (2023-01-01 → 2024-12-24), the fold-4 model's predictions for the 7 embargo days (2024-12-25 → 12-31, still out-of-sample), and the frozen test predictions (2025-01-01 → 2026-11-16). A forecast made at day t's close sizes day t+1, so regime-sized runs start on 2023-01-02. A day with no forecast (the 5 dropped dev days) keeps the previous day's sizing.
-
-**Sizing rules (multiplier on the strategy position):**
+**Sizing rules** (position multiplier, each also run with the persistence baseline in place of HAR):
 
 | Rule | Multiplier |
 |---|---|
-| None | 1 |
-| A | 0.5 if the hysteresis call is turbulent, else 1 |
+| A | 0.5 if the call is turbulent, else 1 |
 | B | 1 − P(turbulent) |
 | C | P(calm) + 0.5·P(normal) + 0.25·P(turbulent) |
-| D | min(1, target vol ÷ forecast vol). HAR forecast vol = √(365·exp(ŷ)); target = median HAR forecast vol over the dev rows |
-| Oracle | Rule A using the realised regime `y`: a perfect-forecast reference, not tradable, labelled as such everywhere (see amendment 1) |
+| D | min(1, target vol ÷ forecast vol) |
+| E, F, G | Mirrors of A, B, C that shrink in calm instead (amendment 1) |
+| Oracle | Rule A with the realised regime: a perfect-forecast reference, not tradable |
 
-Each rule is also run with the **persistence** baseline in place of HAR (A–C from its transition probabilities; D from the trailing 7-day realised vol), so HAR's added value is visible.
+**Test design**
+- **Choose** one HAR rule on 2023-01-02 → 2024-12-24 by net Sharpe, on one fixed reference strategy (EMA 20/50). Ties within 0.05 go to the simplest rule.
+- **Judge** it **once** on 2025-01-01 → 2026-11-16. "Helped" = higher net Sharpe **and** smaller max drawdown than no sizing, with a 30-day block bootstrap CI.
+- **Amendment 1 (2026-12-15):** rules E-G were added after seeing the 2023-24 results and before any sized run on 2025-26, so they are exploratory. Rule A stayed the primary judgement and F was the secondary one.
 
-**Selection and judgement (same discipline as phase 2):**
-- **Reference strategy:** EMA 20/50 on 1d, long/short.
-- **Choose** the HAR sizing rule on **2023-01-02 → 2024-12-24**: highest net Sharpe; ties within 0.05 go to the simplest (A < B < C < D).
-- **Judge** it **once** on **2025-01-01 → 2026-11-16**. "Helped" means a higher net Sharpe **and** a smaller max drawdown than the plain strategy, reported with a 30-day circular block bootstrap 95% CI of the daily return-based Sharpe difference. All other rules and strategies are descriptive only.
+**Gate (passed):** hand-calculated example matches; no look-ahead; reconciles with `backtesting.py`; forbidden rules are rejected.
 
-**Amendment 1 (2026-12-15): trend-friendly sizing rules E-G.** Written *after* seeing the 2023-24 results for rules A-D and the per-regime breakdowns, and before any E-G run or any sized run on 2025-26. It is therefore exploratory, not part of the original pre-registration.
+**Result (run once, 2026-12-15): regime sizing did not help.**
 
-| Rule | Multiplier | Mirror of |
-|---|---|---|
-| E | 0.5 if the hysteresis call is calm, else 1 | A |
-| F | 1 − P(calm) | B |
-| G | 0.25·P(calm) + 0.5·P(normal) + P(turbulent) | C |
+| 2025-01-01 → 2026-11-16 | Sharpe | Max drawdown | Sharpe difference, 95% CI |
+|---|---|---|---|
+| No sizing | 0.48 | −42.8% | |
+| Rule A (primary) | 0.31 | −41.8% | −0.17 [−0.45, +0.12] |
+| Rule F (exploratory) | 0.28 | −32.3% | −0.19 [−0.68, +0.29] |
 
-- **Why:** A-D shrink positions in turbulence, where the trend strategies earned much of their return by *realised* regime. The split by HAR's *predicted* regime is mixed (Donchian did worst in predicted turbulence), so this is a hypothesis to test, not a finding.
-- **Choose** one of E-G on the same strategy, window and tie-break as above (E < F < G).
-- **C6:** rule A remains the **primary** judgement, unchanged. The E-G winner is run at the same time as a **secondary, exploratory** one with the same "helped" criteria, and is reported as such whatever it shows. No further rules are added before C6.
-- **Disclosure:** the plain (unsized) EMA 20/50 and Donchian returns on 2025-26 were viewed on 2026-12-14, before this amendment. No sized run has been made on that period.
-- **Naming:** the Oracle is a **perfect-forecast reference for rule A**, not an upper bound: on 2023-24 HAR rule A had a slightly higher Sharpe than it.
+- Both rules cut the drawdown but lowered the Sharpe. Even the Oracle did worse than no sizing, so a better forecast would not have rescued rule A.
+- **Disclosure:** unsized 2025-26 returns were viewed on 2026-12-14, before amendment 1, from a quick script that was wrong (about +4% for the reference; the engine's correct figure is +22.6%).
 
-**Result (C6, run once on 2026-12-15 from tag `phase3-frozen`): regime sizing did not help.** Plain EMA 20/50: Sharpe 0.48, max drawdown −42.8%. Rule A: 0.31, −41.8% (Sharpe difference −0.17, 95% CI [−0.45, +0.12]). Rule F: 0.28, −32.3% (−0.19, [−0.68, +0.29]). Both reduced the drawdown but lowered the Sharpe, so neither meets the criterion.
+## 7b. Additional idea tests (phase 3b)
 
-- **Correction:** the plain 2025-26 returns viewed on 2026-12-14 came from a script with hidden daily rebalancing (EMA 20/50 about +4%). The correct engine figure is +22.6%, confirmed by `backtesting.py`.
-- **Example strategies:** the files in `strategies/` are examples for the app. All five were run on 2025-26 after C6, as descriptive results only.
-- **Any later strategy idea** has its rules, TP/SL and timeframe committed before its first run, the number of versions tried is reported, and any period used to design it is labelled in-sample. It does not change the C6 result.
+Run on 2026-12-15 **after** the section 7 result, which they do not change. Parameters and pass criteria were fixed before each run on this data. 0.06% fee per side.
 
-**Metrics** (gross and net; Sharpe and Sortino with rf = 0, annualised by bars per year): total return, CAGR, volatility, Sharpe, Sortino, Calmar, max drawdown, max and average drawdown duration, exposure, turnover, fees paid, number of trades, win rate, profit factor, expectancy per trade, average holding time. Plus an equity curve against buy & hold with an underwater (drawdown) panel, and a per-predicted-regime breakdown (and the Oracle split).
+| Idea | 2020-06 → 2024-12 net return (Sharpe) | 2025-26 net return (Sharpe) | Outcome |
+|---|---|---|---|
+| Volatility compression, 4h | +70.4% (0.65) | +1.3% (0.12) | Kept as an app example |
+| Channel breakout, 1h | −62.3% (−0.52) | −2.6% (0.07) | Dropped |
+| Liquidity sweep reversal, 1h | −31.7% (−0.64) | −5.3% (−0.17) | Rejected: no effect against matched controls, and all nine settings lost money |
 
-**Gate:** (1) a hand-calculated 10-bar example matches the engine exactly, including one TP and one SL exit; (2) no look-ahead: changing future prices never changes past positions, for every ready-made strategy; (3) plain EMA 20/50 reconciles with `backtesting.py` on the core stats; (4) forbidden expressions (imports, attribute access, unknown names, `shift`) are rejected.
-
-**Output:** a JSON-ready dict (config, hash, metrics, series). Saving it to MongoDB happens in phase 5.
-
-## 7b. Testing further strategy ideas (phase 3b)
-
-*Written 2026-12-15, before either strategy was run on this project's BTC data. C6 is closed and nothing here changes it.*
-
-**Common setup:** BTCUSDT, 0.06% fee per side, full size, no regime sizing in the headline figure. **Dev** = 2020-06-01 → 2024-12-24. **Out-of-sample window** = 2025-01-01 → 2026-11-16.
-
-**Two breakout ideas with parameters fixed by earlier testing (no tuning here):**
-
-| File | Origin | Status of 2025-26 |
-|---|---|---|
-| `compression_4h` | 4h, range 44, quiet quantile 0.31, stop 6% (designed on BTC+ETH) | **Already seen.** Earlier testing covered BTC-only results to 2026-09-29 (Sharpe 0.82 on the first 70%, 0.52 on the last 30%) |
-| `channel_break_60_300` | 1h, channel 60, EMA 300, target 12/6/3%, stop 6% (chosen for ETH) | **Already seen.** 60/300 was picked after the final 30% had been opened, and a near-identical 61/300 test on BTC made about nothing |
-
-Their 2025-26 results are therefore reported as *historical*, never as clean out-of-sample evidence. About 90 other ideas were rejected in the same earlier testing, so some selection luck is expected.
-
-**Port check:** `channel_break_60_300` run on ETH with the original 0.055% fee gives 820 trades and profit factor 1.173, against 879 and 1.164 in the original run on another backtester; 718 trades share the same entry hour and side. Known differences: Binance spot instead of Bybit perpetual prices, no funding, and no re-entry until the entry condition has been false once.
-
-**Results (run 2026-12-15):**
-
-| Strategy | Window | Net return | Sharpe | Max drawdown | Trades |
-|---|---|---|---|---|---|
-| Compression 4h | dev 2020-06 → 2024 | +70.4% | 0.65 | −26.0% | 116 |
-| Compression 4h | 2025-26 (historical) | +1.3% | 0.12 | −20.4% | 46 |
-| Channel 60/300 1h | dev 2020-06 → 2024 | −62.3% (−17.0% before fees) | −0.52 | −63.2% | 655 |
-| Channel 60/300 1h | 2025-26 (historical) | −2.6% | 0.07 | −25.7% | 281 |
-
-- **Channel 60/300 was removed from `strategies/`** because it does not transfer from ETH to BTC. It still counts as a strategy tried.
-- **Compression stays.** HAR rule A raised its Sharpe and cut its drawdown in both windows (2023-24: 1.36 → 1.45; 2025-26: 0.12 → 0.28), but neither gain is distinguishable from luck (95% CIs [−0.07, +0.28] and [−0.00, +0.34]). Exploratory only, and one of many combinations examined.
-
-### Liquidity sweep reversal (pre-registered 2026-12-15, before any sweep result was computed)
-
-**Idea:** price takes out a recent low, stops are triggered, and price comes back above that low on high volume; go long. The mirror at a recent high is a short. **Prior belief: it will probably fail.** Published tests are mostly negative, no study tests it directly on BTC, and an earlier wick-based version with no volume filter was rejected on 1h and 4h.
-
-**Definition (1h bars, long side; shorts mirror it):**
-- level L = lowest low of the N bars ending 4 bars ago, and none of the last 3 bars traded below it (the level is at least 4 hours old and untouched);
-- sweep: this bar's low < L − 0.1 × the previous bar's ATR(14);
-- reclaim: this bar closes above L;
-- volume: this bar's volume ≥ V × the mean volume of the previous 24 bars (V = 0 means no filter);
-- enter at the next open. Exits: stop 2%, target 4%, or 24 hours held; an opposite sweep flips. Fee 0.06% per side.
-
-**Step 1, event study (dev only, 2020-06-01 → 2024-12-24):** forward returns over 4, 12 and 24 hours from the next open, in the trade direction. **Primary:** N = 72, V = 1.5, 12 hours. Sweeps are compared with **control bars** that did *not* break the level but had a similar 4-hour move and a similar rejection from the extreme (both in ATR, matched in quintiles). 95% CIs from a bootstrap over calendar weeks. The idea has support only if sweeps beat the controls **and** the mean gross move exceeds the 12 bps round-trip fee.
-
-**Step 2, tuning (dev only), 9 settings and no more:** N ∈ {24, 72, 168} × V ∈ {0, 1.5, 2.5}. Choose the **plateau**, not the peak: the setting with the highest mean Sharpe over itself and its direct grid neighbours, with at least 50 trades. Luck check: a block bootstrap of the *best of nine* Sharpe (10-day blocks).
-
-**Step 3, one run on 2025-01-01 → 2026-11-16** with the chosen setting, whatever steps 1 and 2 say, for completeness. No re-tuning afterwards.
-
-**Adopt only if** step 1 has support, the dev Sharpe is positive with the best-of-nine p-value < 0.10, **and** the 2025-26 run has a positive net return and profit factor > 1. Otherwise it is recorded as rejected.
-
-**Caveat:** 2025-26 BTC prices have been looked at many times in this project and in earlier testing, so even a pass would need confirmation on new data.
-
-**Result (run 2026-12-15): rejected.** Reproduce with `python scripts/liquidity_sweep_dev.py`.
-
-- **Step 1, no support.** Primary test (410 sweeps): mean move over 12 hours −5.6 bps before fees, 95% CI [−26.7, +15.8]; minus matched controls +0.7 bps [−25.7, +27.1]. Sweeps did not reverse more than similar moves that left the level intact.
-- **Step 2, all nine settings lost money, before and after fees.** Net Sharpe from −0.34 to −1.14; best-of-nine p = 0.99. Higher volume thresholds lost less in most cases, largely because they traded less. The plateau rule chose N = 168, V = 2.5 (dev: −31.7%, Sharpe −0.64, 130 trades).
-- **Step 3, one run on 2025-26:** −5.3% net (+1.8% before fees), Sharpe −0.17, max drawdown −15.0%, 60 trades, profit factor 0.93.
-
-- **Correction (after the run):** the pre-registration says no study tests the idea directly on BTC. That is wrong. Two non-peer-reviewed tests do (Ainora, 15-minute BTC; QF-X), and neither found an edge. See `reports/BTC liquidity sweep reversal evidence.md`. The report's stricter suggestions (15 bp costs, separate sides, 50-100 trades inconclusive) came after the run and would not change the rejection.
-
-Not added to `strategies/`. No further sweep variants are tested on this data.
+- **Regime sizing on the compression example:** rule A raised the Sharpe in both windows (1.36 → 1.45 on 2023-24; 0.12 → 0.28 on 2025-26), but neither gain is distinguishable from luck. Exploratory.
+- **Not clean evidence:** 2025-26 prices were already seen in earlier testing, which also covered the first two ideas and rejected about 90 others. Some selection luck is expected.
+- **Background reading:** `reports/BTC liquidity sweep reversal evidence.md`.
 
 ## 8. App architecture
 
