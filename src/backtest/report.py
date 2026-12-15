@@ -24,19 +24,19 @@ def plot_equity(results: dict, title: str, path=None, log: bool = True):
     series = {name: (r.hourly["equity"], SERIES_COLORS[i], 2.0) for i, (name, r) in enumerate(results.items())}
     series["Buy & hold"] = (first.hourly["benchmark"], BENCHMARK_COLOR, 1.6)
     single = len(results) == 1
+    ends = []
     for name, (eq, color, lw) in series.items():
         daily = eq.resample("1D").last().dropna()
         top.plot(daily.index, daily, color=color, lw=lw, label=name)
-        top.annotate(f"{name}  {daily.iloc[-1] - 1:+.0%}", (daily.index[-1], daily.iloc[-1]), xytext=(6, 0),
-                     textcoords="offset points", va="center", fontsize=9, color="#191919")
+        ends.append((daily.iloc[-1], f"{name}  {daily.iloc[-1] - 1:+.0%}", daily.index[-1]))
         dd = daily / daily.cummax() - 1
         if name == "Buy & hold":                       # benchmark: a plain grey line for reference
             bottom.plot(dd.index, dd, color=BENCHMARK_COLOR, lw=1.1, label=f"{name} drawdown")
-        else:
-            # one strategy: red drawdown; several: each keeps its own colour so they stay distinguishable
-            dd_color = DRAWDOWN_RED if single else color
-            bottom.fill_between(dd.index, dd, 0, color=dd_color, alpha=0.18 if single else 0.10, lw=0)
-            bottom.plot(dd.index, dd, color=dd_color, lw=1.3, label=f"{name} drawdown")
+        elif single:                                   # one strategy: red line with a light red fill
+            bottom.fill_between(dd.index, dd, 0, color=DRAWDOWN_RED, alpha=0.18, lw=0)
+            bottom.plot(dd.index, dd, color=DRAWDOWN_RED, lw=1.3, label=f"{name} drawdown")
+        else:                                          # several: lines in their own colours, no fills
+            bottom.plot(dd.index, dd, color=color, lw=1.2)
     if log:
         top.set_yscale("log")
         lo, hi = top.get_ylim()
@@ -44,6 +44,7 @@ def plot_equity(results: dict, title: str, path=None, log: bool = True):
         top.yaxis.set_major_locator(mt.FixedLocator(ticks))
         top.yaxis.set_minor_locator(mt.NullLocator())
     top.yaxis.set_major_formatter(mt.FuncFormatter(lambda v, _: f"{v:g}×"))
+    _end_labels(top, ends, log)
     top.axhline(1, color="#999999", lw=0.8, ls=":")
     top.set_ylabel("Growth of 1" + (" (log scale)" if log else ""))
     bottom.set_ylabel("Drawdown")
@@ -59,6 +60,22 @@ def plot_equity(results: dict, title: str, path=None, log: bool = True):
     if path:
         fig.savefig(path, dpi=150, bbox_inches="tight")
     return fig
+
+
+def _end_labels(ax, ends, log, min_gap=0.05):
+    """Direct labels just right of the plot, at each line's end value, nudged apart so they never overlap."""
+    lo, hi = ax.get_ylim()
+    if log:
+        to_u = lambda v: (np.log(v) - np.log(lo)) / (np.log(hi) - np.log(lo))
+    else:
+        to_u = lambda v: (v - lo) / (hi - lo)
+    items = sorted(ends, key=lambda e: e[0])
+    pos = [to_u(e[0]) for e in items]
+    for k in range(1, len(pos)):                      # push labels up until they are min_gap apart
+        pos[k] = max(pos[k], pos[k - 1] + min_gap)
+    overflow = max(0.0, pos[-1] - 0.98) if pos else 0.0
+    for (_, text, _), u in zip(items, pos):
+        ax.text(1.01, u - overflow, text, transform=ax.transAxes, va="center", fontsize=9, color="#191919")
 
 
 def _clean(v):
