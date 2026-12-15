@@ -1,0 +1,26 @@
+# Compression breakout, 4h. Ported to BTCUSDT from the author's own research notes (BTC+ETH, window 44, quantile 0.31).
+# Parameters are kept as they were; nothing is tuned here.
+[meta]
+name = "compression_4h"
+description = "After a quiet spell (20-bar mean true range / close in its lowest 31% of 200 bars), trade a wide bar that closes outside the prior 44-bar range. Exit when the close crosses the prior 10-bar mean. SL 6%."
+
+[market]
+timeframe = "4h"
+direction = "long_short"
+
+[rules]
+long_entry  = "volume > 0 and prev(sma(true_range(), 20) / close, 1) <= prev(quantile(sma(true_range(), 20) / close, 200, 0.31), 2) and true_range() >= 1.5 * prev(sma(true_range(), 20), 1) and close > prev(highest(high, 44), 1)"
+long_exit   = "close < prev(sma(close, 10), 1)"
+short_entry = "volume > 0 and prev(sma(true_range(), 20) / close, 1) <= prev(quantile(sma(true_range(), 20) / close, 200, 0.31), 2) and true_range() >= 1.5 * prev(sma(true_range(), 20), 1) and close < prev(lowest(low, 44), 1)"
+short_exit  = "close > prev(sma(close, 10), 1)"
+
+[exits]
+stop_loss = 0.06
+
+[sizing]
+rule = "none"
+
+[backtest]
+start = "2023-01-01"
+end   = "2024-12-24"
+fee   = 0.0006

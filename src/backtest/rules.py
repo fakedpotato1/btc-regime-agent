@@ -24,14 +24,19 @@ MAX_PERIOD = 1000
 PRICE_NAMES = ("open", "high", "low", "close", "volume")
 BOOL_NAMES = {"true": True, "false": False}
 
-# name -> (argument kinds, return type). "series" = any numeric expression; "int" = a literal period.
+# name -> (argument kinds, return type). "series" = any numeric expression; "int" = a literal period;
+# "fraction" = a literal number strictly between 0 and 1.
 FUNCTIONS = {
     "ema":           (("series", "int"), "num"),
     "sma":           (("series", "int"), "num"),
     "rsi":           (("series", "int"), "num"),
     "atr":           (("int",), "num"),
+    "true_range":    ((), "num"),
     "highest":       (("series", "int"), "num"),
     "lowest":        (("series", "int"), "num"),
+    "quantile":      (("series", "int", "fraction"), "num"),
+    "larger":        (("series", "series"), "num"),
+    "smaller":       (("series", "series"), "num"),
     "prev":          (("series", "int"), "num"),
     "macd_line":     (("series", "int", "int"), "num"),
     "macd_signal":   (("series", "int", "int", "int"), "num"),
@@ -99,6 +104,9 @@ def _check(node: ast.AST) -> str:
             if kind == "int":
                 if not (isinstance(arg, ast.Constant) and type(arg.value) is int and 1 <= arg.value <= MAX_PERIOD):
                     _fail(arg, f"periods in {name}() must be whole numbers from 1 to {MAX_PERIOD}")
+            elif kind == "fraction":
+                if not (isinstance(arg, ast.Constant) and type(arg.value) is float and 0 < arg.value < 1):
+                    _fail(arg, f"{name}() needs a fraction between 0 and 1 here, e.g. 0.3")
             elif _check(arg) != "num":
                 _fail(arg, f"{name}() needs a number series here, not a condition")
         if name.startswith("macd") and node.args[1].value >= node.args[2].value:
@@ -172,8 +180,8 @@ def _eval(node: ast.AST, bars: pd.DataFrame, cache: dict):
         key = ast.dump(node)                                # same sub-expression -> computed once
         if key not in cache:
             name = node.func.id
-            args = [a.value if FUNCTIONS[name][0][i] == "int" else _eval(a, bars, cache) for i, a in enumerate(node.args)]
-            cache[key] = ind.atr(bars, *args) if name == "atr" else getattr(ind, name)(*args)
+            args = [a.value if FUNCTIONS[name][0][i] in ("int", "fraction") else _eval(a, bars, cache) for i, a in enumerate(node.args)]
+            cache[key] = getattr(ind, name)(bars, *args) if name in ("atr", "true_range") else getattr(ind, name)(*args)
         return cache[key]
     if isinstance(node, ast.Name):
         return bars[node.id] if node.id in PRICE_NAMES else BOOL_NAMES[node.id]

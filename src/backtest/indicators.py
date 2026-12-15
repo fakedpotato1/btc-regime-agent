@@ -39,12 +39,15 @@ def rsi(x: pd.Series, n: int) -> pd.Series:
     return out.where(loss != 0, 100.0).where(gain.notna())   # no losses at all -> RSI 100
 
 
-def atr(bars: pd.DataFrame, n: int) -> pd.Series:
+def true_range(bars: pd.DataFrame) -> pd.Series:
     prev_close = bars["close"].shift(1)
-    true_range = pd.concat([bars["high"] - bars["low"],
-                            (bars["high"] - prev_close).abs(),
-                            (bars["low"] - prev_close).abs()], axis=1).max(axis=1)
-    return _wilder(true_range, n)
+    return pd.concat([bars["high"] - bars["low"],
+                      (bars["high"] - prev_close).abs(),
+                      (bars["low"] - prev_close).abs()], axis=1).max(axis=1)
+
+
+def atr(bars: pd.DataFrame, n: int) -> pd.Series:
+    return _wilder(true_range(bars), n)
 
 
 def highest(x: pd.Series, n: int) -> pd.Series:
@@ -54,6 +57,19 @@ def highest(x: pd.Series, n: int) -> pd.Series:
 
 def lowest(x: pd.Series, n: int) -> pd.Series:
     return x.rolling(n, min_periods=n).min()
+
+
+def quantile(x: pd.Series, n: int, q: float) -> pd.Series:
+    # Value below which a share q of the last n bars (current one included) lie.
+    return x.rolling(n, min_periods=n).quantile(q)
+
+
+def larger(a, b) -> pd.Series:
+    return np.maximum(a, b)
+
+
+def smaller(a, b) -> pd.Series:
+    return np.minimum(a, b)
 
 
 def prev(x: pd.Series, k: int) -> pd.Series:

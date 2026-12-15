@@ -54,6 +54,21 @@ class Rules(_Strict):
 class Exits(_Strict):
     take_profit: Optional[float] = Field(default=None, gt=0, lt=1)   # fraction of entry price, e.g. 0.03
     stop_loss: Optional[float] = Field(default=None, gt=0, lt=1)
+    # target that shrinks with time held: ((hours, fraction), ...), e.g. ((0, 0.12), (4, 0.06), (12, 0.03))
+    take_profit_steps: Optional[tuple[tuple[int, float], ...]] = None
+    max_hold_hours: Optional[int] = Field(default=None, ge=1, le=10_000)
+
+    @model_validator(mode="after")
+    def _steps(self):
+        s = self.take_profit_steps
+        if s is not None:
+            if self.take_profit is not None:
+                raise ValueError("use either take_profit or take_profit_steps, not both")
+            hours = [h for h, _ in s]
+            if not s or hours[0] != 0 or any(b <= a for a, b in zip(hours, hours[1:])) or not all(0 < f < 1 for _, f in s):
+                raise ValueError("take_profit_steps needs increasing hours starting at 0 and fractions between 0 and 1, "
+                                 "e.g. [[0, 0.12], [4, 0.06], [12, 0.03]]")
+        return self
 
 
 class Sizing(_Strict):
@@ -96,7 +111,11 @@ class BacktestConfig(_Strict):
 
     def config_hash(self) -> str:
         """Stable fingerprint of the run: same config -> same hash -> same result."""
-        canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        dump = self.model_dump(mode="json")
+        for later_field in ("take_profit_steps", "max_hold_hours"):      # added after phase 3: unset -> old hashes stay valid
+            if dump["exits"][later_field] is None:
+                del dump["exits"][later_field]
+        canonical = json.dumps(dump, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode()).hexdigest()[:16]
 
 

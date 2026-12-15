@@ -13,6 +13,9 @@ Mechanics (plan section 7):
     in the same hour, the stop loss is assumed first.
   * After any exit (rule, TP or SL), that side re-arms only once its entry rule has been false
     at a bar close, so a still-true condition cannot re-enter instantly.
+  * take_profit_steps: the target in force depends on the hours held; if the hour opens already
+    beyond a newly lowered target, it fills at that open. max_hold_hours exits at the open of the
+    first hour by which the position has been held that long.
   * A position still open at the end is closed at the last close, with its fee.
 Nothing after `backtest.end` is loaded, so the run cannot use future data.
 """
@@ -78,6 +81,7 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
 
     o, hi, lo, c = (h[k].to_numpy() for k in ["open", "high", "low", "close"])
     fee, tp, sl = bt.fee, cfg.exits.take_profit, cfg.exits.stop_loss
+    steps, max_hold = cfg.exits.take_profit_steps, cfg.exits.max_hold_hours
     n = len(hours)
     rec = {k: np.empty(n) for k in ["equity", "gross_equity", "position", "direction", "fee_paid"]}
     trades = []
@@ -131,6 +135,9 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
     for j in range(n):
         i = first + j
         ref = c[i - 1] if i > 0 else o[i]
+        held = (hours[j] - entry_time).total_seconds() / 3600 if direction != 0 else 0.0
+        if max_hold and direction != 0 and pending is None and held >= max_hold:
+            pending, pending_why = 0, "time exit"
         new_dir = direction if pending is None else pending
         new_target = new_dir * mult[j]
         # 1) carry the held units from the previous close to this open
@@ -141,7 +148,7 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
             if direction != 0:
                 pay(abs(q) * o[i])
                 close_trade(hours[j], o[i], pending_why)
-                if pending_why == "exit rule":
+                if pending_why in ("exit rule", "time exit"):
                     armed[direction] = False
                 q = qg = 0.0
             if new_dir != 0:
@@ -155,6 +162,9 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
         target, direction, pending, ref = new_target, new_dir, None, o[i]
         # 3) intrahour take profit / stop loss, else mark to the close
         exited = False
+        if steps and direction != 0:
+            held = (hours[j] - entry_time).total_seconds() / 3600
+            tp = [f for start_h, f in steps if held >= start_h][-1]
         if direction != 0 and (tp or sl):
             sl_px = entry_px * (1 - direction * sl) if sl else None
             tp_px = entry_px * (1 + direction * tp) if tp else None
@@ -165,6 +175,8 @@ def run_backtest(cfg: BacktestConfig, hourly: pd.DataFrame | None = None,
                     px = min(sl_px, o[i]) if direction == 1 else max(sl_px, o[i])
                 else:
                     px = tp_px
+                    if steps:                                  # the target just stepped below the market
+                        px = max(tp_px, o[i]) if direction == 1 else min(tp_px, o[i])
                 eq += q * (px - ref); gross += qg * (px - ref)
                 pay(abs(q) * px)
                 close_trade(hours[j], px, "stop loss" if hit_sl else "take profit")

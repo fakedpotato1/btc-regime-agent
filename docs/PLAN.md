@@ -191,6 +191,23 @@ Each rule is also run with the **persistence** baseline in place of HAR (A–C f
 
 **Output:** a JSON-ready dict (config, hash, metrics, series). Saving it to MongoDB happens in phase 5.
 
+## 7b. The author's own strategies (phase 3b)
+
+*Written 2026-12-15, before either strategy was run on this project's BTC data. C6 is closed and nothing here changes it.*
+
+**Common setup:** BTCUSDT, 0.06% fee per side, full size, no regime sizing in the headline figure. **Dev** = 2020-06-01 → 2024-12-24. **Out-of-sample window** = 2025-01-01 → 2026-11-16.
+
+**Two ported strategies, parameters unchanged (no tuning here):**
+
+| File | Origin | Status of 2025-26 |
+|---|---|---|
+| `compression_4h` | 4h, range 44, quiet quantile 0.31, stop 6% (designed on BTC+ETH) | **Already seen.** The author's notes hold BTC-only results to 2026-09-29 (Sharpe 0.82 on the first 70%, 0.52 on the last 30%) |
+| `channel_break_60_300` | 1h, channel 60, EMA 300, target 12/6/3%, stop 6% (chosen for ETH) | **Already seen.** 60/300 was picked after the final 30% had been opened, and a near-identical 61/300 test on BTC made about nothing |
+
+Their 2025-26 results are therefore reported as *historical*, never as clean out-of-sample evidence. About 90 other ideas were rejected in the same research programme, so some selection luck is expected.
+
+**Port check:** `channel_break_60_300` run on ETH with the original 0.055% fee gives 820 trades and profit factor 1.173, against 879 and 1.164 in the original Freqtrade run; 718 trades share the same entry hour and side. Known differences: Binance spot instead of Bybit perpetual prices, no funding, and no re-entry until the entry condition has been false once.
+
 ## 8. App architecture
 
 Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent (LangGraph), which has three tools:
