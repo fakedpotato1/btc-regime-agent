@@ -183,7 +183,7 @@ Each rule is also run with the **persistence** baseline in place of HAR (A–C f
 
 - **Correction:** the plain 2025-26 returns viewed on 2026-12-14 came from a script with hidden daily rebalancing (EMA 20/50 about +4%). The correct engine figure is +22.6%, confirmed by `backtesting.py`.
 - **Example strategies:** the files in `strategies/` are examples for the app. All five were run on 2025-26 after C6, as descriptive results only.
-- **The author's own strategy** is tested once the app is finished. Its rules, TP/SL and timeframe are committed before its first run, the number of earlier versions tried is reported, and any period used to design it is labelled in-sample. It does not change the C6 result.
+- **Any later strategy idea** has its rules, TP/SL and timeframe committed before its first run, the number of versions tried is reported, and any period used to design it is labelled in-sample. It does not change the C6 result.
 
 **Metrics** (gross and net; Sharpe and Sortino with rf = 0, annualised by bars per year): total return, CAGR, volatility, Sharpe, Sortino, Calmar, max drawdown, max and average drawdown duration, exposure, turnover, fees paid, number of trades, win rate, profit factor, expectancy per trade, average holding time. Plus an equity curve against buy & hold with an underwater (drawdown) panel, and a per-predicted-regime breakdown (and the Oracle split).
 
@@ -191,22 +191,22 @@ Each rule is also run with the **persistence** baseline in place of HAR (A–C f
 
 **Output:** a JSON-ready dict (config, hash, metrics, series). Saving it to MongoDB happens in phase 5.
 
-## 7b. The author's own strategies (phase 3b)
+## 7b. Testing further strategy ideas (phase 3b)
 
 *Written 2026-12-15, before either strategy was run on this project's BTC data. C6 is closed and nothing here changes it.*
 
 **Common setup:** BTCUSDT, 0.06% fee per side, full size, no regime sizing in the headline figure. **Dev** = 2020-06-01 → 2024-12-24. **Out-of-sample window** = 2025-01-01 → 2026-11-16.
 
-**Two ported strategies, parameters unchanged (no tuning here):**
+**Two breakout ideas with parameters fixed by earlier testing (no tuning here):**
 
 | File | Origin | Status of 2025-26 |
 |---|---|---|
-| `compression_4h` | 4h, range 44, quiet quantile 0.31, stop 6% (designed on BTC+ETH) | **Already seen.** The author's notes hold BTC-only results to 2026-09-29 (Sharpe 0.82 on the first 70%, 0.52 on the last 30%) |
+| `compression_4h` | 4h, range 44, quiet quantile 0.31, stop 6% (designed on BTC+ETH) | **Already seen.** Earlier testing covered BTC-only results to 2026-09-29 (Sharpe 0.82 on the first 70%, 0.52 on the last 30%) |
 | `channel_break_60_300` | 1h, channel 60, EMA 300, target 12/6/3%, stop 6% (chosen for ETH) | **Already seen.** 60/300 was picked after the final 30% had been opened, and a near-identical 61/300 test on BTC made about nothing |
 
-Their 2025-26 results are therefore reported as *historical*, never as clean out-of-sample evidence. About 90 other ideas were rejected in the same research programme, so some selection luck is expected.
+Their 2025-26 results are therefore reported as *historical*, never as clean out-of-sample evidence. About 90 other ideas were rejected in the same earlier testing, so some selection luck is expected.
 
-**Port check:** `channel_break_60_300` run on ETH with the original 0.055% fee gives 820 trades and profit factor 1.173, against 879 and 1.164 in the original Freqtrade run; 718 trades share the same entry hour and side. Known differences: Binance spot instead of Bybit perpetual prices, no funding, and no re-entry until the entry condition has been false once.
+**Port check:** `channel_break_60_300` run on ETH with the original 0.055% fee gives 820 trades and profit factor 1.173, against 879 and 1.164 in the original run on another backtester; 718 trades share the same entry hour and side. Known differences: Binance spot instead of Bybit perpetual prices, no funding, and no re-entry until the entry condition has been false once.
 
 **Results (run 2026-12-15):**
 
@@ -217,12 +217,12 @@ Their 2025-26 results are therefore reported as *historical*, never as clean out
 | Channel 60/300 1h | dev 2020-06 → 2024 | −62.3% (−17.0% before fees) | −0.52 | −63.2% | 655 |
 | Channel 60/300 1h | 2025-26 (historical) | −2.6% | 0.07 | −25.7% | 281 |
 
-- **Channel 60/300 was removed from `strategies/`** at the author's decision: it does not transfer from ETH to BTC. It still counts as a strategy tried.
+- **Channel 60/300 was removed from `strategies/`** because it does not transfer from ETH to BTC. It still counts as a strategy tried.
 - **Compression stays.** HAR rule A raised its Sharpe and cut its drawdown in both windows (2023-24: 1.36 → 1.45; 2025-26: 0.12 → 0.28), but neither gain is distinguishable from luck (95% CIs [−0.07, +0.28] and [−0.00, +0.34]). Exploratory only, and one of many combinations examined.
 
 ### Liquidity sweep reversal (pre-registered 2026-12-15, before any sweep result was computed)
 
-**Idea:** price takes out a recent low, stops are triggered, and price comes back above that low on high volume; go long. The mirror at a recent high is a short. **Prior belief: it will probably fail.** Published tests are mostly negative, no study tests it directly on BTC, and the author's earlier wick version (`FailedExtremeReclaim`, no volume filter) was rejected on 1h and 4h.
+**Idea:** price takes out a recent low, stops are triggered, and price comes back above that low on high volume; go long. The mirror at a recent high is a short. **Prior belief: it will probably fail.** Published tests are mostly negative, no study tests it directly on BTC, and an earlier wick-based version with no volume filter was rejected on 1h and 4h.
 
 **Definition (1h bars, long side; shorts mirror it):**
 - level L = lowest low of the N bars ending 4 bars ago, and none of the last 3 bars traded below it (the level is at least 4 hours old and untouched);
@@ -235,11 +235,11 @@ Their 2025-26 results are therefore reported as *historical*, never as clean out
 
 **Step 2, tuning (dev only), 9 settings and no more:** N ∈ {24, 72, 168} × V ∈ {0, 1.5, 2.5}. Choose the **plateau**, not the peak: the setting with the highest mean Sharpe over itself and its direct grid neighbours, with at least 50 trades. Luck check: a block bootstrap of the *best of nine* Sharpe (10-day blocks).
 
-**Step 3, one run on 2025-01-01 → 2026-11-16** with the chosen setting, whatever steps 1 and 2 say, because the author asked to see it. No re-tuning afterwards.
+**Step 3, one run on 2025-01-01 → 2026-11-16** with the chosen setting, whatever steps 1 and 2 say, for completeness. No re-tuning afterwards.
 
 **Adopt only if** step 1 has support, the dev Sharpe is positive with the best-of-nine p-value < 0.10, **and** the 2025-26 run has a positive net return and profit factor > 1. Otherwise it is recorded as rejected.
 
-**Caveat:** 2025-26 BTC prices have been looked at many times in this project and in the author's earlier research, so even a pass would need confirmation on new data.
+**Caveat:** 2025-26 BTC prices have been looked at many times in this project and in earlier testing, so even a pass would need confirmation on new data.
 
 **Result (run 2026-12-15): rejected.** Reproduce with `python scripts/liquidity_sweep_dev.py`.
 
