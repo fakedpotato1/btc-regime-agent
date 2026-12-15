@@ -247,6 +247,8 @@ Their 2025-26 results are therefore reported as *historical*, never as clean out
 - **Step 2, all nine settings lost money, before and after fees.** Net Sharpe from −0.34 to −1.14; best-of-nine p = 0.99. Higher volume thresholds lost less in most cases, largely because they traded less. The plateau rule chose N = 168, V = 2.5 (dev: −31.7%, Sharpe −0.64, 130 trades).
 - **Step 3, one run on 2025-26:** −5.3% net (+1.8% before fees), Sharpe −0.17, max drawdown −15.0%, 60 trades, profit factor 0.93.
 
+- **Correction (after the run):** the pre-registration says no study tests the idea directly on BTC. That is wrong. Two non-peer-reviewed tests do (Ainora, 15-minute BTC; QF-X), and neither found an edge. See `reports/BTC liquidity sweep reversal evidence.md`. The report's stricter suggestions (15 bp costs, separate sides, 50-100 trades inconclusive) came after the run and would not change the rejection.
+
 Not added to `strategies/`. No further sweep variants are tested on this data.
 
 ## 8. App architecture
