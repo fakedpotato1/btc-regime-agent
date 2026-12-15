@@ -7,7 +7,7 @@
 Forecast BTC's **volatility regime for the next 7 days** (calm / normal / turbulent) once a day. The forecast feeds an AI agent that combines it with retrieved risk-management documents to advise a trader. The agent also has a regime-split backtest as an action tool.
 
 - **Why volatility, not direction:** earlier work found daily direction close to unpredictable. Volatility clusters and is forecastable; HAR beat its baselines out of sample.
-- **Out of scope:** other coins, price direction, hourly regimes, and strategies written freely by the LLM.
+- **Out of scope:** other coins, price direction, hourly regimes, and free-form strategy *code* (the LLM writes rules in the whitelisted language of section 7, never Python).
 
 ## 2. Data
 
@@ -179,6 +179,12 @@ Each rule is also run with the **persistence** baseline in place of HAR (A–C f
 - **Disclosure:** the plain (unsized) EMA 20/50 and Donchian returns on 2025-26 were viewed on 2026-12-14, before this amendment. No sized run has been made on that period.
 - **Naming:** the Oracle is a **perfect-forecast reference for rule A**, not an upper bound: on 2023-24 HAR rule A had a slightly higher Sharpe than it.
 
+**Result (C6, run once on 2026-12-15 from tag `phase3-frozen`): regime sizing did not help.** Plain EMA 20/50: Sharpe 0.48, max drawdown −42.8%. Rule A: 0.31, −41.8% (Sharpe difference −0.17, 95% CI [−0.45, +0.12]). Rule F: 0.28, −32.3% (−0.19, [−0.68, +0.29]). Both reduced the drawdown but lowered the Sharpe, so neither meets the criterion.
+
+- **Correction:** the plain 2025-26 returns viewed on 2026-12-14 came from a script with hidden daily rebalancing (EMA 20/50 about +4%). The correct engine figure is +22.6%, confirmed by `backtesting.py`.
+- **Example strategies:** the files in `strategies/` are examples for the app. All five were run on 2025-26 after C6, as descriptive results only.
+- **The author's own strategy** is tested once the app is finished. Its rules, TP/SL and timeframe are committed before its first run, the number of earlier versions tried is reported, and any period used to design it is labelled in-sample. It does not change the C6 result.
+
 **Metrics** (gross and net; Sharpe and Sortino with rf = 0, annualised by bars per year): total return, CAGR, volatility, Sharpe, Sortino, Calmar, max drawdown, max and average drawdown duration, exposure, turnover, fees paid, number of trades, win rate, profit factor, expectancy per trade, average holding time. Plus an equity curve against buy & hold with an underwater (drawdown) panel, and a per-predicted-regime breakdown (and the Oracle split).
 
 **Gate:** (1) a hand-calculated 10-bar example matches the engine exactly, including one TP and one SL exit; (2) no look-ahead: changing future prices never changes past positions, for every ready-made strategy; (3) plain EMA 20/50 reconciles with `backtesting.py` on the core stats; (4) forbidden expressions (imports, attribute access, unknown names, `shift`) are rejected.
@@ -191,7 +197,7 @@ Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent 
 
 1. **Predict:** calls the saved champion model and returns P(regime).
 2. **Retrieve:** RAG over risk-management documents plus a **strategy cookbook** (the rule language, indicator explanations, worked TOML examples). The rule grammar itself also sits in the backtest tool's description, so the agent never depends on retrieval to write a valid config. Documents: volatility-regime papers, the Two Sigma article, Binance fee/margin docs and BIS reports, stored in a MongoDB vector index. Answers cite their sources.
-3. **Backtest report:** fills a section 7 TOML config (ready-made or custom rules), runs the backtest and saves the report to MongoDB. Validation errors go back to the LLM so it can correct the config.
+3. **Backtest report:** fills a section 7 TOML config (ready-made or custom rules), runs the backtest and saves the report to MongoDB. Validation errors go back to the LLM so it can correct the config. The report (`full_report`) also holds the split by predicted regime, the sizing-rule comparison, small-sample warnings and fixed caveats. The LLM explains these numbers and never computes its own.
 
 The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend, backend and MongoDB; the images go on Docker Hub.
 
@@ -204,7 +210,7 @@ The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend
 | 0 | Setup | Dec 8 | `.venv`, this plan frozen | Plan approved |
 | 1 | Data prep + EDA (2a) | Dec 8–11 | `notebooks/btc_vol_regime.ipynb`, Part A: quality checks, calendar, features, GMM clustering on vol features, regime profiles, label transition matrix, common evaluation set size | Labels persistent and sensible; clusters agree with rule-based labels |
 | 2 | Models (2b) | Dec 12–17 | Same notebook, Part B: rungs 0–4 on dev folds → champion → test once → save model | **Hard freeze Dec 17**, results recorded against the pass rule |
-| 3 | Backtest tool | Dec 14–18 | `src/backtest.py` + config schema; notebook Part C: sizing rule chosen on 2023–24, judged once on 2025–26 | Hand check, no-look-ahead test, reconciles with `backtesting.py` |
+| 3 | Backtest tool | Dec 14–18 | `src/backtest/` + config schema; notebook Part C: sizing rule chosen on 2023–24, judged once on 2025–26 | Hand check, no-look-ahead test, reconciles with `backtesting.py` |
 | 4 | RAG (2c) | Dec 20–23 | Docs, chunks, embeddings, MongoDB retrieval, ≥5 test questions | Retrieval finds the right passages |
 | 5 | Agent + API (2d) | Dec 23–27 | Three tools, FastAPI endpoints | End-to-end demo request works |
 | 6 | Frontend + Docker (2e) | Dec 27–30 | Streamlit, Compose, Docker Hub | Starts with one command on a clean machine |
