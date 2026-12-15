@@ -220,6 +220,27 @@ Their 2025-26 results are therefore reported as *historical*, never as clean out
 - **Channel 60/300 was removed from `strategies/`** at the author's decision: it does not transfer from ETH to BTC. It still counts as a strategy tried.
 - **Compression stays.** HAR rule A raised its Sharpe and cut its drawdown in both windows (2023-24: 1.36 → 1.45; 2025-26: 0.12 → 0.28), but neither gain is distinguishable from luck (95% CIs [−0.07, +0.28] and [−0.00, +0.34]). Exploratory only, and one of many combinations examined.
 
+### Liquidity sweep reversal (pre-registered 2026-12-15, before any sweep result was computed)
+
+**Idea:** price takes out a recent low, stops are triggered, and price comes back above that low on high volume; go long. The mirror at a recent high is a short. **Prior belief: it will probably fail.** Published tests are mostly negative, no study tests it directly on BTC, and the author's earlier wick version (`FailedExtremeReclaim`, no volume filter) was rejected on 1h and 4h.
+
+**Definition (1h bars, long side; shorts mirror it):**
+- level L = lowest low of the N bars ending 4 bars ago, and none of the last 3 bars traded below it (the level is at least 4 hours old and untouched);
+- sweep: this bar's low < L − 0.1 × the previous bar's ATR(14);
+- reclaim: this bar closes above L;
+- volume: this bar's volume ≥ V × the mean volume of the previous 24 bars (V = 0 means no filter);
+- enter at the next open. Exits: stop 2%, target 4%, or 24 hours held; an opposite sweep flips. Fee 0.06% per side.
+
+**Step 1, event study (dev only, 2020-06-01 → 2024-12-24):** forward returns over 4, 12 and 24 hours from the next open, in the trade direction. **Primary:** N = 72, V = 1.5, 12 hours. Sweeps are compared with **control bars** that did *not* break the level but had a similar 4-hour move and a similar rejection from the extreme (both in ATR, matched in quintiles). 95% CIs from a bootstrap over calendar weeks. The idea has support only if sweeps beat the controls **and** the mean gross move exceeds the 12 bps round-trip fee.
+
+**Step 2, tuning (dev only), 9 settings and no more:** N ∈ {24, 72, 168} × V ∈ {0, 1.5, 2.5}. Choose the **plateau**, not the peak: the setting with the highest mean Sharpe over itself and its direct grid neighbours, with at least 50 trades. Luck check: a block bootstrap of the *best of nine* Sharpe (10-day blocks).
+
+**Step 3, one run on 2025-01-01 → 2026-11-16** with the chosen setting, whatever steps 1 and 2 say, because the author asked to see it. No re-tuning afterwards.
+
+**Adopt only if** step 1 has support, the dev Sharpe is positive with the best-of-nine p-value < 0.10, **and** the 2025-26 run has a positive net return and profit factor > 1. Otherwise it is recorded as rejected.
+
+**Caveat:** 2025-26 BTC prices have been looked at many times in this project and in the author's earlier research, so even a pass would need confirmation on new data.
+
 ## 8. App architecture
 
 Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent (LangGraph), which has three tools:
