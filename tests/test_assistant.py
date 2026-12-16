@@ -5,6 +5,7 @@ import pytest
 from assistant.agent import SYSTEM_PROMPT, make_agent
 from assistant.llm import MissingKey, make_llm
 from haystack import component
+from haystack.components.generators.chat import FallbackChatGenerator
 from haystack.dataclasses import ChatMessage, ToolCall
 
 from regime import ForecastUnavailable
@@ -60,3 +61,23 @@ def test_missing_key_has_a_clear_message(tmp_path, monkeypatch, content):
     (tmp_path / ".env").write_text(content)
     with pytest.raises(MissingKey, match=".env.example"):
         make_llm(tmp_path / ".env")
+
+
+def test_fallback_model_takes_over():
+    @component
+    class RateLimited:
+        @component.output_types(replies=list[ChatMessage])
+        def run(self, messages: list[ChatMessage], tools=None, **kwargs):
+            raise RuntimeError("429 quota")
+
+    out = make_agent(llm=FallbackChatGenerator([RateLimited(), ScriptedLLM()]), forecaster=FakeForecaster()).run(
+        messages=[ChatMessage.from_user("Regime next week?")])
+    assert "0.93" in out["messages"][-1].text
+
+
+def test_main_and_fallback_models_come_from_the_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
+    monkeypatch.setenv("GEMINI_MODEL", "model-a")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "model-b")
+    models = [g.to_dict()["init_parameters"]["model"] for g in make_llm(tmp_path / ".env").chat_generators]
+    assert models == ["model-a", "model-b"]

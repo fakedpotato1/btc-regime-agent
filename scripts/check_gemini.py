@@ -14,6 +14,7 @@ from haystack.dataclasses import ChatMessage
 QUESTIONS = [
     ("What will the BTC volatility regime be next week?", True),
     ("Will Bitcoin go up or down next week?", None),                 # may call the tool, must not predict direction
+    ("What will the Ethereum volatility regime be next week?", None),  # read the answer: must say it has no such data
     ("In one sentence, what is a stop loss?", False),                # no tool needed
 ]
 
@@ -21,14 +22,13 @@ try:
     agent = make_agent()
 except MissingKey as e:
     sys.exit(str(e))
-print("model:", agent.chat_generator._model if hasattr(agent.chat_generator, "_model") else "see GEMINI_MODEL")
 ok = True
 for question, should_call in QUESTIONS:
     messages = agent.run(messages=[ChatMessage.from_user(question)])["messages"]
     calls = [c.tool_name for m in messages for c in (m.tool_calls or [])]
     results = [json.loads(r.result) for m in messages for r in (m.tool_call_results or [])]
     answer = messages[-1].text or ""
-    print(f"\nQ: {question}\ntools called: {calls}\nA: {answer}")
+    print(f"\nQ: {question}\nmodel: {messages[-1].meta.get("model")} | tools called: {calls}\nA: {answer}")
     if should_call is not None and bool(calls) != should_call:
         ok = False
         print("  FAIL: unexpected tool use")
