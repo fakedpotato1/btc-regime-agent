@@ -1,0 +1,68 @@
+{
+  "name": "BTC 7-day volatility regime: HAR-RV champion",
+  "version": "1.0.0",
+  "frozen_tag": "phase2-frozen",
+  "trained_on": {
+    "from": "2021-04-24",
+    "to": "2024-12-24",
+    "rows": 1336
+  },
+  "har": {
+    "coefficients": {
+      "intercept": -2.0340975534381625,
+      "log_rv_d": 0.13484186951310367,
+      "log_rv_w": 0.33598406203278214,
+      "log_rv_m": 0.24837689460651435
+    },
+    "sigma": 0.5893810750008261,
+    "inputs": {
+      "log_rv_d": "log of daily RV = 24 x mean(squared hourly log returns), >= 20 usable hours",
+      "log_rv_w": "log of the mean daily RV over days t-6..t (at least 6 of 7 days)",
+      "log_rv_m": "log of the mean daily RV over days t-29..t (at least 27 of 30 days)"
+    },
+    "probabilities": "P(calm)=Phi((log c1 - y_hat)/sigma); P(turbulent)=1-Phi((log c2 - y_hat)/sigma); P(normal)=rest"
+  },
+  "cutoffs": "c1, c2 = 33rd and 67th percentiles of the 7-day mean daily RV over the trailing 365 days (>= 350 windows)",
+  "regime_names": {
+    "0": "calm",
+    "1": "normal",
+    "2": "turbulent"
+  },
+  "persistence_table": {
+    "calm": {
+      "calm": 0.6523364485981309,
+      "normal": 0.21495327102803738,
+      "turbulent": 0.13271028037383178
+    },
+    "normal": {
+      "calm": 0.3557692307692308,
+      "normal": 0.35096153846153844,
+      "turbulent": 0.2932692307692308
+    },
+    "turbulent": {
+      "calm": 0.09390862944162437,
+      "normal": 0.39847715736040606,
+      "turbulent": 0.5076142131979695
+    }
+  },
+  "hysteresis": {
+    "enter_turbulent": 0.6,
+    "exit_turbulent": 0.4,
+    "otherwise": "the more likely of calm and normal"
+  },
+  "evaluation": {
+    "dev_mean_log_loss": 1.0358086119065049,
+    "test_log_loss": 0.949910514375917,
+    "test_log_loss_persistence": 0.9445832371319911,
+    "test_diff_vs_persistence": {
+      "mean": 0.005327277243925928,
+      "ci95": [
+        -0.07093098672414853,
+        0.08588776142976379
+      ],
+      "block_days": 30
+    },
+    "passed": false,
+    "app_disclaimer": "This forecast has not been shown to beat the persistence baseline (next week resembles this week)."
+  }
+}

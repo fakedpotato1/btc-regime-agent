@@ -1,5 +1,10 @@
 # Data and old project: large and local-only
-data/
+data/*
+!data/processed/
+data/processed/*
+# Small derived files the app needs at run time
+!data/processed/regime_forecasts.parquet
+!data/processed/btc_daily_rv.csv
 archive/
 
 # Local tool settings
@@ -14,6 +19,3 @@ __pycache__/
 # Secrets (LLM API keys etc.)
 .env
 *.env
-
-# Saved model artifacts (decide later whether to track)
-models/
