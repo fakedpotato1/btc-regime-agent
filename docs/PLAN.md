@@ -213,7 +213,7 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 - **Pipeline:** split by heading into 300-500 token chunks with metadata; local embeddings (FastEmbed); MongoDB vector search combined with keyword search; the LLM answers only from what was retrieved, with citations, and says so when nothing relevant is found.
 - **Test set, written before any tuning:** 15 questions, 12 answerable and 3 that must be refused.
 
-**Technology:** Haystack for both the RAG and the agent; Google Gemini API (free tier, key and model name in `.env`, never committed); FastAPI (`/predict`, `/ask`, `/backtest`, `/agent`); MongoDB's `mongodb-atlas-local` image for documents, vectors and saved reports; Docker Compose, images on Docker Hub. **Privacy:** free-tier Gemini content may be used to improve Google's products, so the app tells users not to enter private information.
+**Technology:** Haystack for both the RAG and the agent; Google Gemini API (free tier, key in `.env`, never committed; model list with fallback in `src/assistant/llm.py`); FastAPI (`/predict`, `/ask`, `/backtest`, `/agent`); MongoDB's `mongodb-atlas-local` image for documents, vectors and saved reports; Docker Compose, images on Docker Hub. **Privacy:** free-tier Gemini content may be used to improve Google's products, so the app tells users not to enter private information.
 
 ## 9. Timeline and gates
 

@@ -3,7 +3,7 @@ import json
 
 import pytest
 from assistant.agent import SYSTEM_PROMPT, make_agent
-from assistant.llm import MissingKey, make_llm
+from assistant.llm import MODELS, MissingKey, make_llm
 from haystack import component
 from haystack.components.generators.chat import FallbackChatGenerator
 from haystack.dataclasses import ChatMessage, ToolCall
@@ -75,9 +75,7 @@ def test_fallback_model_takes_over():
     assert "0.93" in out["messages"][-1].text
 
 
-def test_main_and_fallback_models_come_from_the_environment(tmp_path, monkeypatch):
+def test_models_are_tried_in_the_listed_order(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
-    monkeypatch.setenv("GEMINI_MODEL", "model-a")
-    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "model-b")
     models = [g.to_dict()["init_parameters"]["model"] for g in make_llm(tmp_path / ".env").chat_generators]
-    assert models == ["model-a", "model-b"]
+    assert models == MODELS and len(models) >= 2

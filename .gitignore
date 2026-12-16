@@ -19,3 +19,6 @@ __pycache__/
 # Secrets (LLM API keys etc.)
 .env
 *.env
+
+# Internal helper scripts (local only)
+scripts/
