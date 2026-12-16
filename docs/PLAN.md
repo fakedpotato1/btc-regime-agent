@@ -183,15 +183,37 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 
 ## 8. App architecture
 
-Streamlit frontend → FastAPI backend (`/predict`, `/ask`, `/agent`) → agent (LangGraph), which has three tools:
+*Updated 2026-12-16.* Streamlit frontend → FastAPI backend → one Haystack agent with three tools → MongoDB.
 
-1. **Predict:** calls the saved champion model and returns P(regime).
-2. **Retrieve:** RAG over risk-management documents plus a **strategy cookbook** (the rule language, indicator explanations, worked TOML examples). The rule grammar itself also sits in the backtest tool's description, so the agent never depends on retrieval to write a valid config. Documents: volatility-regime papers, the Two Sigma article, Binance fee/margin docs and BIS reports, stored in a MongoDB vector index. Answers cite their sources.
-3. **Backtest report:** fills a section 7 TOML config (ready-made or custom rules), runs the backtest and saves the report to MongoDB. Validation errors go back to the LLM so it can correct the config. The report (`full_report`) also holds the split by predicted regime, the sizing-rule comparison, small-sample warnings and fixed caveats. The LLM explains these numbers and never computes its own.
+**User flow**
+1. The user describes a strategy in plain English.
+2. The LLM turns it into a section 7 config. A validation error goes back to it, with a limited number of retries.
+3. The app shows the parsed rules and the user **confirms** them.
+4. The backtest runs. Its report already holds the split by HAR-predicted regime, the sizing comparison and small-sample warnings.
+5. The live forecast for the next 7 days is fetched.
+6. Relevant risk documents are retrieved.
+7. The LLM explains the findings, citing sources.
 
-The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend, backend and MongoDB; the images go on Docker Hub.
+**Tools**
 
-**Which model the app serves (fixed at the phase 2 freeze, before the test):** the frozen champion, whatever the test says, always shown next to the persistence baseline. If the champion fails the pass rule, the app states plainly that its forecast has not been shown to beat persistence.
+| Tool | Does |
+|---|---|
+| **Predict** | Live 7-day regime forecast from the frozen HAR model, next to persistence |
+| **Backtest** | Runs a confirmed config and returns the report |
+| **Retrieve** | Finds passages in the risk documents, with title, page and URL |
+
+**Roles:** numbers come only from the predict and backtest tools; explanations come from the retrieved documents; the LLM connects the two and never computes its own figures. It may show what a smaller size *would have* done, but must not present regime sizing as a proven improvement, because section 7 found it did not help.
+
+**Live forecast** (`src/regime/`): nothing is trained at run time. HAR needs 30 days of daily volatility; the calm/normal/turbulent cut-offs need the trailing 365 days. The app ships the daily volatility history and downloads only the days after it ends, from Binance's public feed (no key). Only completed UTC days are used. If prices cannot be refreshed, a forecast up to 2 days old is shown with a warning; anything older is refused.
+
+**Which model the app serves (fixed at the phase 2 freeze, before the test):** the frozen champion, whatever the test says, always shown next to the persistence baseline. It did not pass, so the app states plainly that its forecast has not been shown to beat persistence.
+
+**RAG**
+- **Corpus:** about 10-15 public documents (volatility regimes, position sizing, exchange fee and margin rules, BIS reports), plus a strategy cookbook and a model card with this project's own results.
+- **Pipeline:** split by heading into 300-500 token chunks with metadata; local embeddings (FastEmbed); MongoDB vector search combined with keyword search; the LLM answers only from what was retrieved, with citations, and says so when nothing relevant is found.
+- **Test set, written before any tuning:** 15 questions, 12 answerable and 3 that must be refused.
+
+**Technology:** Haystack for both the RAG and the agent; Google Gemini API (free tier, key and model name in `.env`, never committed); FastAPI (`/predict`, `/ask`, `/backtest`, `/agent`); MongoDB's `mongodb-atlas-local` image for documents, vectors and saved reports; Docker Compose, images on Docker Hub. **Privacy:** free-tier Gemini content may be used to improve Google's products, so the app tells users not to enter private information.
 
 ## 9. Timeline and gates
 
@@ -201,8 +223,11 @@ The LLM is a hosted API, with keys in env vars. Docker Compose runs the frontend
 | 1 | Data prep + EDA (2a) | Dec 8–11 | `notebooks/btc_vol_regime.ipynb`, Part A: quality checks, calendar, features, GMM clustering on vol features, regime profiles, label transition matrix, common evaluation set size | Labels persistent and sensible; clusters agree with rule-based labels |
 | 2 | Models (2b) | Dec 12–17 | Same notebook, Part B: rungs 0–4 on dev folds → champion → test once → save model | **Hard freeze Dec 17**, results recorded against the pass rule |
 | 3 | Backtest tool | Dec 14–18 | `src/backtest/` + config schema; notebook Part C: sizing rule chosen on 2023–24, judged once on 2025–26 | Hand check, no-look-ahead test, reconciles with `backtesting.py` |
-| 4 | RAG (2c) | Dec 20–23 | Docs, chunks, embeddings, MongoDB retrieval, ≥5 test questions | Retrieval finds the right passages |
-| 5 | Agent + API (2d) | Dec 23–27 | Three tools, FastAPI endpoints | End-to-end demo request works |
+| 4a | Live forecast | Dec 16–17 | `src/regime/`, daily volatility history shipped with the app | Reproduces the saved test forecasts |
+| 4b | Gemini + agent check | Dec 17 | One Haystack agent calling one tool through Gemini | Tool call works; free-tier limits checked |
+| 4c | RAG (2c) | Dec 18–20 | Documents, chunks, embeddings, MongoDB retrieval, 15 test questions | Right passage in the top 5 for ≥ 10 of 12; all citations real; all 3 refusals correct |
+| 5a | Agent (2d) | Dec 21–23 | Three tools, confirm step | Full flow works, including invalid strategies |
+| 5b | API + database (2d) | Dec 23–25 | FastAPI endpoints, reports saved in MongoDB | All endpoints tested |
 | 6 | Frontend + Docker (2e) | Dec 27–30 | Streamlit, Compose, Docker Hub | Starts with one command on a clean machine |
 | 7 | Report + video | Dec 30–Jan 3 | PDF report, video ≤10 min | — |
 
