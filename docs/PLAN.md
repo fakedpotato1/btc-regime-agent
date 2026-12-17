@@ -215,7 +215,7 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 - **Unchanged:** the model, its probabilities, the failed test verdict, and the backtest, which keeps 0.60 / 0.40 so that the section 7 result stands.
 
 **RAG**
-- **Corpus:** about 10-15 public documents (volatility regimes, position sizing, exchange fee and margin rules, BIS reports), plus a strategy cookbook and a model card with this project's own results.
+- **Corpus (15 documents, all shipped with the app, nothing downloaded by users):** 8 public papers and bulletins whose licence allows sharing, in cleaned form; 4 summaries in our own words of papers that cannot be republished, with page references and links; and our own model card, model development notes and strategy cookbook. Sources and licences are listed in `src/rag/sources.json`.
 - **Pipeline:** split by heading into 300-500 token chunks with metadata; local embeddings (FastEmbed); MongoDB vector search combined with keyword search; the LLM answers only from what was retrieved, with citations, and says so when nothing relevant is found.
 - **Test set, written before any tuning:** 15 questions, 12 answerable and 3 that must be refused.
 

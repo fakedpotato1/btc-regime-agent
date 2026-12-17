@@ -1,6 +1,11 @@
 """Cleaning rules, tested on small made-up pages (no downloads needed)."""
+import json
+import re
+
 from rag.clean import clean_pages, join_broken_words
-from rag.download import SOURCES
+from rag.download import REPO, SOURCES
+
+KNOWLEDGE = REPO / "knowledge"
 
 BODY = ["Volatility tends to cluster over time in this market.", "Large moves are often followed by more large moves."]
 
@@ -37,5 +42,28 @@ def test_words_split_across_lines_are_rejoined():
 
 
 def test_every_source_has_what_a_citation_needs():
-    assert len({s["id"] for s in SOURCES}) == len(SOURCES) == 11
-    assert all(s[k] for s in SOURCES for k in ("title", "authors", "year", "link", "licence"))
+    assert len({s["id"] for s in SOURCES}) == len(SOURCES) == 15
+    assert all(s[k] for s in SOURCES for k in ("title", "authors", "year", "licence"))
+    assert all(s["link"] for s in SOURCES if s["kind"] != "own")
+
+
+def document_text(source):
+    if source["kind"] == "paper":
+        return " ".join(p["text"] for p in json.loads((KNOWLEDGE / "papers" / f"{source['id']}.json").read_text(encoding="utf-8"))["pages"])
+    folder = KNOWLEDGE / "summaries" if source["kind"] == "summary" else KNOWLEDGE
+    return (folder / f"{source['id']}.md").read_text(encoding="utf-8")
+
+
+def test_only_shareable_papers_are_in_the_repo():
+    shipped = {p.stem for p in (KNOWLEDGE / "papers").glob("*.json")}
+    assert shipped == {s["id"] for s in SOURCES if s["kind"] == "paper"}
+    assert all(s["licence"].startswith(("CC BY", "US government")) for s in SOURCES if s["kind"] == "paper")
+
+
+def test_every_frozen_answer_is_in_its_document():
+    squash = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+    texts = {s["id"]: squash(document_text(s)) for s in SOURCES}
+    questions = json.loads((REPO / "tests" / "rag_questions.json").read_text(encoding="utf-8"))
+    for q in questions["answerable"]:
+        for e in q["evidence"]:
+            assert all(squash(phrase) in texts[e["source"]] for phrase in e["any_of"]), q["id"]

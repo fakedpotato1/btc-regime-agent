@@ -1,4 +1,7 @@
-"""Step 1 of setup: download the public documents in sources.json to data/corpus/raw (not in git)."""
+"""Maintainer step 1: fetch the original papers to data/corpus/raw (not in git).
+
+App users never run this: the cleaned text ships in knowledge/papers. Two sites refuse scripts, so those
+files ("download": null in sources.json) are saved by hand from the browser."""
 import json
 from pathlib import Path
 
@@ -10,7 +13,7 @@ SOURCES = json.loads((Path(__file__).parent / "sources.json").read_text(encoding
 
 
 def raw_file(source: dict) -> Path:
-    return RAW / (source["id"] + (".html" if "investor.gov" in source["download"] else ".pdf"))
+    return RAW / (source["id"] + (".html" if "investor.gov" in source["link"] else ".pdf"))
 
 
 def download_all(client: httpx.Client | None = None) -> list[str]:
@@ -19,8 +22,11 @@ def download_all(client: httpx.Client | None = None) -> list[str]:
     client = client or httpx.Client(timeout=60, follow_redirects=True)
     failed = []
     for s in SOURCES:
-        path = raw_file(s)
-        if path.exists():
+        if s["kind"] != "paper" or (path := raw_file(s)).exists():
+            continue
+        if s["download"] is None:
+            failed.append(s["id"])
+            print(f"  SAVE BY HAND {s['id']}: {s['link']} -> {path}")
             continue
         try:
             r = client.get(s["download"])

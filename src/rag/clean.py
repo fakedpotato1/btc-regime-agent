@@ -1,4 +1,4 @@
-"""Step 2 of setup: PDF -> clean text per page, kept with its page number for citations.
+"""Maintainer step 2: original -> clean text per page in knowledge/papers, with page numbers for citations.
 
 The same rules run on every paper. They remove TYPES of text, never hand-picked passages:
   header/footer   lines repeated at the top or bottom of many pages, and lone page numbers
@@ -13,10 +13,11 @@ import unicodedata
 from collections import Counter
 
 import pypdfium2 as pdfium
+import trafilatura
 
 from .download import REPO, SOURCES, raw_file
 
-CLEAN = REPO / "data" / "corpus" / "clean"
+PAPERS = REPO / "knowledge" / "papers"               # only papers whose licence lets us share them
 BACK = re.compile(r"(?i)^(\d+\.?\s*)?(references|bibliography|literature cited|acknowledge?ments?|author contributions|"
                   r"declarations|(internet )?appendix( [a-z])?|appendices)[.:]?$")
 FRONT = re.compile(r"(?i)\S+@\S+\.\w+|all rights reserved|\bISSN\b|\bISBN\b|\bJEL\b|creativecommons\.org|^arxiv:\d|"
@@ -104,15 +105,23 @@ def clean_pages(pages: list[list[str]]) -> tuple[list[dict], Counter]:
     return out, removed
 
 
+def read_html(path) -> list[dict]:
+    """A web page has no page numbers, so its text is stored as one page with page = null."""
+    text = trafilatura.extract(path.read_text(encoding="utf-8", errors="replace"), include_links=False)
+    return [{"page": None, "text": unicodedata.normalize("NFKC", text)}]
+
+
 def clean_all() -> dict[str, Counter]:
-    CLEAN.mkdir(parents=True, exist_ok=True)
+    PAPERS.mkdir(parents=True, exist_ok=True)
     report = {}
     for s in SOURCES:
-        path = raw_file(s)
-        if path.suffix != ".pdf" or not path.exists():
+        if s["kind"] != "paper" or not (path := raw_file(s)).exists():
             continue
-        pages, removed = clean_pages(read_pages(path))
-        (CLEAN / f"{s['id']}.json").write_text(json.dumps(pages, ensure_ascii=False, indent=1), encoding="utf-8")
+        pages, removed = (read_html(path), Counter()) if path.suffix == ".html" else clean_pages(read_pages(path))
+        paper = {k: s[k] for k in ("id", "title", "authors", "year", "link", "licence")}
+        paper["changes"] = "Text extracted from the original; headers, references, appendices, tables and formulas removed."
+        paper["pages"] = pages
+        (PAPERS / f"{s['id']}.json").write_text(json.dumps(paper, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         report[s["id"]] = Counter(kept=sum(len(p["text"].split()) for p in pages), pages=len(pages), **removed)
     return report
 
