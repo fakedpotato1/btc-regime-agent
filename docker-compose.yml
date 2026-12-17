@@ -1,0 +1,18 @@
+# Step 4c: the database only. The API and the frontend join in step 6.
+name: regime
+
+services:
+  mongo:
+    image: mongodb/mongodb-atlas-local:8.0      # MongoDB plus its vector and keyword search engine
+    hostname: mongo                             # fixed name, so the saved data still matches after a restart
+    ports:
+      - "127.0.0.1:27017:27017"                 # reachable from this computer only
+    volumes:                                    # data and search indexes survive restarts
+      - mongo_db:/data/db
+      - mongo_config:/data/configdb
+      - mongo_search:/data/mongot
+
+volumes:
+  mongo_db:
+  mongo_config:
+  mongo_search:
