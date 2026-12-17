@@ -1,0 +1,101 @@
+[
+ {
+  "id": "sec_stop_orders",
+  "title": "Stop, Stop-Limit, and Trailing Stop Orders: Investor Bulletin",
+  "authors": "U.S. Securities and Exchange Commission",
+  "year": 2026,
+  "download": "https://www.investor.gov/additional-resources/news-alerts/alerts-bulletins/investor-bulletin-stop-stop-limit-trailing-stop",
+  "link": "https://www.investor.gov/additional-resources/news-alerts/alerts-bulletins/investor-bulletin-stop-stop-limit-trailing-stop",
+  "licence": "US government work"
+ },
+ {
+  "id": "cftc_virtual_currency",
+  "title": "Customer Advisory: Understand the Risks of Virtual Currency Trading",
+  "authors": "U.S. Commodity Futures Trading Commission",
+  "year": 2017,
+  "download": "https://www.cftc.gov/sites/default/files/2019-12/customeradvisory_urvct121517.pdf",
+  "link": "https://www.cftc.gov/sites/default/files/2019-12/customeradvisory_urvct121517.pdf",
+  "licence": "US government work"
+ },
+ {
+  "id": "bis_retail_losses",
+  "title": "Crypto shocks and retail losses (BIS Bulletin 69)",
+  "authors": "Cornelli, Doerr, Frost and Gambacorta",
+  "year": 2023,
+  "download": "https://www.bis.org/publications/bulletin-69-crypto-shocks-and-retail-losses.pdf",
+  "link": "https://www.bis.org/publications/bulletin-69-crypto-shocks-and-retail-losses",
+  "licence": "All rights reserved (download for use, do not republish)"
+ },
+ {
+  "id": "bis_crypto_carry",
+  "title": "Crypto carry (BIS Working Paper 1087)",
+  "authors": "Schmeling, Schrimpf and Todorov",
+  "year": 2023,
+  "download": "https://www.bis.org/publications/working-paper-1087-crypto-carry.pdf",
+  "link": "https://www.bis.org/publications/working-paper-1087-crypto-carry.pdf",
+  "licence": "All rights reserved (download for use, do not republish)"
+ },
+ {
+  "id": "perpetual_futures",
+  "title": "Fundamentals of Perpetual Futures",
+  "authors": "He, Manela, Ross and von Wachter",
+  "year": 2026,
+  "download": "https://arxiv.org/pdf/2212.06888v7",
+  "link": "https://arxiv.org/abs/2212.06888",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "har_vs_ml_crypto",
+  "title": "Coin impact on cross-crypto realized volatility and dynamic cryptocurrency volatility connectedness",
+  "authors": "Korkusuz and Sahiner",
+  "year": 2025,
+  "download": "https://discovery.dundee.ac.uk/ws/files/159332732/s40854-025-00881-x.pdf",
+  "link": "https://doi.org/10.1186/s40854-025-00881-x",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "markov_garch_crypto",
+  "title": "Modelling volatility of cryptocurrencies using Markov-Switching GARCH models",
+  "authors": "Caporale and Zekokh",
+  "year": 2019,
+  "download": "https://bura.brunel.ac.uk/bitstream/2438/17274/3/Fulltext.pdf",
+  "link": "https://doi.org/10.1016/j.ribaf.2018.12.009",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "ms_garch_vs_sv_bitcoin",
+  "title": "Modelling and Predicting the Conditional Variance of Bitcoin Daily Returns: Comparison of Markov Switching GARCH and SV Models",
+  "authors": "Koch, Jeleskovic and Younas",
+  "year": 2024,
+  "download": "https://arxiv.org/pdf/2401.03393",
+  "link": "https://arxiv.org/abs/2401.03393",
+  "licence": "CC BY 4.0"
+ },
+ {
+  "id": "volatility_managed_portfolios",
+  "title": "On the performance of volatility-managed portfolios",
+  "authors": "Cederburg, O'Doherty, Wang and Yan",
+  "year": 2020,
+  "download": "https://www.lehigh.edu/~xuy219/research/COWY.pdf",
+  "link": "https://www.lehigh.edu/~xuy219/research/COWY.pdf",
+  "licence": "All rights reserved (download for use, do not republish)"
+ },
+ {
+  "id": "volatility_control",
+  "title": "Single-Asset Adaptive Leveraged Volatility Control",
+  "authors": "Devanathan et al.",
+  "year": 2026,
+  "download": "https://arxiv.org/pdf/2603.01298v2",
+  "link": "https://arxiv.org/abs/2603.01298",
+  "licence": "arXiv non-exclusive licence (do not republish)"
+ },
+ {
+  "id": "backtest_overfitting_crypto",
+  "title": "Deep Reinforcement Learning for Cryptocurrency Trading: Practical Approach to Address Backtest Overfitting",
+  "authors": "Gort, Liu, Gao, Chen and Wang",
+  "year": 2022,
+  "download": "https://arxiv.org/pdf/2209.05559v6",
+  "link": "https://arxiv.org/abs/2209.05559",
+  "licence": "arXiv non-exclusive licence (do not republish)"
+ }
+]
