@@ -50,9 +50,7 @@
     {
      "source": "bis_retail_losses",
      "any_of": [
-      "majority of crypto app users in nearly all economies made losses",
-      "majority of investors probably lost money",
-      "over four fifths of users would have lost money"
+      "most app users probably lost money on bitcoin"
      ]
     }
    ]
@@ -65,10 +63,8 @@
     {
      "source": "bis_retail_losses",
      "any_of": [
-      "sophisticated investors selling and smaller retail investors buying",
-      "reduced their holdings of bitcoin in the days after the shock",
-      "larger investors were able to sell their assets to smaller ones",
-      "sophisticated investors tended to sell their coins right before"
+      "large investors sold to smaller ones before the steepest falls",
+      "owners of the largest wallets, with more than 1,000 bitcoin, reduced their holdings"
      ]
     }
    ]
@@ -81,11 +77,8 @@
     {
      "source": "bis_crypto_carry",
      "any_of": [
-      "high carry predicts future crypto price crashes",
-      "carry is a significant predictor of liquidations",
-      "positive carry predicts large drops in crypto prices",
-      "carry predicts significantly only sell liquidations",
-      "high carry predicts overall greater risk"
+      "warning of future crypto crashes",
+      "comes before more forced liquidations of futures positions"
      ]
     }
    ]
@@ -156,10 +149,8 @@
     {
      "source": "volatility_managed_portfolios",
      "any_of": [
-      "do not systematically outperform",
-      "outperform in 53 cases",
-      "do not systematically improve investment outcomes",
-      "degrades and improves performance at about the same frequency"
+      "53 of the 103 strategies",
+      "helps about as often as it hurts"
      ]
     }
    ]
@@ -170,14 +161,12 @@
    "expected": "Overfitting. Testing on a single validation period is not enough.",
    "evidence": [
     {
-     "source": "backtest_overfitting_crypto",
+     "source": "backtest_overfitting",
      "any_of": [
-      "single validation set can easily result in model overfitting",
-      "validates in one market situation, which can easily result in overfitting",
-      "only tests a single market situation",
-      "overfits an individual validation set",
-      "suffer from the backtest overfitting issue",
-      "suffer from the false positive issue"
+      "parameters are chosen to profit from past noise rather than future signal",
+      "such as hold-out, tend to be unreliable and inaccurate",
+      "so fit to past noise, that it is often rendered unfit for future signal",
+      "how simple is to produce overfit backtests"
      ]
     }
    ]
@@ -212,5 +201,6 @@
    "question": "What did the BIS find about Solana meme coins?",
    "why": "The BIS papers are in the corpus but do not cover this."
   }
- ]
+ ],
+ "amended": "2026-12-17, before any search was run: questions unchanged; the passages for 4, 5, 6, 10 and 11 changed because those papers were replaced by our own summaries or by another paper for copyright reasons."
 }
