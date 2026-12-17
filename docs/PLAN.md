@@ -208,6 +208,11 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 
 **Which model the app serves (fixed at the phase 2 freeze, before the test):** the frozen champion, whatever the test says, always shown next to the persistence baseline. It did not pass, so the app states plainly that its forecast has not been shown to beat persistence.
 
+**Amendment 2 (2026-12-17): the app's turbulent warning.** The original smoothing rule (warn above P(turbulent) 0.60, stop below 0.40) caught 61% of turbulent weeks on 2023-24, against 81% for HAR's most likely regime. Nine settings were compared on 2023-24 only, and **0.50 / 0.35** was picked: 78% caught, 184 false alarms against 227, and 45 on/off switches against 107.
+- **This is a post-test change.** The 2025-26 results for the original rule and for the most likely regime had already been seen and partly motivated it.
+- **Decision rule, written before running 0.50 / 0.35 on 2025-26:** keep it only if it catches at least 90% of the turbulent weeks that the most likely regime catches, with fewer false alarms and fewer on/off switches. Otherwise the app shows the most likely regime. Because 2025-26 is used for this choice, its figures for the app's warning are descriptive, not a clean test.
+- **Unchanged:** the model, its probabilities, the failed test verdict, and the backtest, which keeps 0.60 / 0.40 so that the section 7 result stands.
+
 **RAG**
 - **Corpus:** about 10-15 public documents (volatility regimes, position sizing, exchange fee and margin rules, BIS reports), plus a strategy cookbook and a model card with this project's own results.
 - **Pipeline:** split by heading into 300-500 token chunks with metadata; local embeddings (FastEmbed); MongoDB vector search combined with keyword search; the LLM answers only from what was retrieved, with citations, and says so when nothing relevant is found.
