@@ -1,0 +1,216 @@
+{
+ "frozen": "2026-12-17",
+ "rule": "A question is found if, for every evidence group, one of the top 5 passages comes from that source and contains one of the phrases (compared on letters and digits only). Pass: at least 10 of 12 found, every citation real, all 3 trick questions refused.",
+ "answerable": [
+  {
+   "id": 1,
+   "question": "Will my stop loss always fill at the price I set?",
+   "expected": "No. A stop order becomes a market order, so it can fill at a much worse price.",
+   "evidence": [
+    {
+     "source": "sec_stop_orders",
+     "any_of": [
+      "stop price is not the guaranteed execution price"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "question": "What's the downside of a stop-limit order?",
+   "expected": "It may not be executed at all.",
+   "evidence": [
+    {
+     "source": "sec_stop_orders",
+     "any_of": [
+      "limit price may prevent the order from being executed",
+      "stop-limit order may not be executed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "question": "Can I lose more than I put in with Bitcoin futures?",
+   "expected": "Yes, because futures use leverage.",
+   "evidence": [
+    {
+     "source": "cftc_virtual_currency",
+     "any_of": [
+      "may lose more than their initial investments"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "question": "Did most people using crypto apps make money on Bitcoin?",
+   "expected": "No. Most probably lost money in nearly all countries studied.",
+   "evidence": [
+    {
+     "source": "bis_retail_losses",
+     "any_of": [
+      "majority of crypto app users in nearly all economies made losses",
+      "majority of investors probably lost money",
+      "over four fifths of users would have lost money"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "question": "Who was selling when Terra/Luna and FTX collapsed?",
+   "expected": "Large investors sold while smaller ones bought.",
+   "evidence": [
+    {
+     "source": "bis_retail_losses",
+     "any_of": [
+      "sophisticated investors selling and smaller retail investors buying",
+      "reduced their holdings of bitcoin in the days after the shock",
+      "larger investors were able to sell their assets to smaller ones",
+      "sophisticated investors tended to sell their coins right before"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "question": "What does a high crypto carry warn about?",
+   "expected": "Future price crashes and more futures liquidations.",
+   "evidence": [
+    {
+     "source": "bis_crypto_carry",
+     "any_of": [
+      "high carry predicts future crypto price crashes",
+      "carry is a significant predictor of liquidations",
+      "positive carry predicts large drops in crypto prices",
+      "carry predicts significantly only sell liquidations",
+      "high carry predicts overall greater risk"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "question": "When do longs pay shorts on a perpetual?",
+   "expected": "When the futures price is above spot (positive funding), typically every 8 hours.",
+   "evidence": [
+    {
+     "source": "perpetual_futures",
+     "any_of": [
+      "long side of the futures needs to pay the short side",
+      "long investors periodically pay shorts",
+      "long position holders periodically pay short position holders",
+      "the long pays the short"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "question": "Is machine learning better than HAR for crypto volatility?",
+   "expected": "Not in this study. HAR performed best overall.",
+   "evidence": [
+    {
+     "source": "har_vs_ml_crypto",
+     "any_of": [
+      "exhibit superior predictive performance over their ML counterparts",
+      "particularly the HAR model, consistently outperform ML models",
+      "performs the best among all the models",
+      "consistently outperform their machine learning counterparts",
+      "HAR model seems to perform the best",
+      "HAR and ARMA models, consistently outperform ML models",
+      "HAR and ARMA) outperform ML models"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "question": "Are regime-switching models the best for Bitcoin volatility?",
+   "expected": "Sources differ. Two-regime models beat single-regime ones in one study, but stochastic volatility models beat regime-switching ones in another.",
+   "evidence": [
+    {
+     "source": "markov_garch_crypto",
+     "any_of": [
+      "Two-regime GARCH models are found to produce better",
+      "allowing for asymmetries and regime switching suggested by our analysis"
+     ]
+    },
+    {
+     "source": "ms_garch_vs_sv_bitcoin",
+     "any_of": [
+      "SARV models, outperform MS-GARCH models",
+      "SARV models outperform MS-GARCH models",
+      "consistently outperformed the MS-GARCH models",
+      "still outperforms the MS-GARCH models"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "question": "Does cutting size when volatility is high improve returns?",
+   "expected": "Not reliably. Volatility-managed versions did better in 53 of 103 cases.",
+   "evidence": [
+    {
+     "source": "volatility_managed_portfolios",
+     "any_of": [
+      "do not systematically outperform",
+      "outperform in 53 cases",
+      "do not systematically improve investment outcomes",
+      "degrades and improves performance at about the same frequency"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "question": "Why can a good backtest fail in real trading?",
+   "expected": "Overfitting. Testing on a single validation period is not enough.",
+   "evidence": [
+    {
+     "source": "backtest_overfitting_crypto",
+     "any_of": [
+      "single validation set can easily result in model overfitting",
+      "validates in one market situation, which can easily result in overfitting",
+      "only tests a single market situation",
+      "overfits an individual validation set",
+      "suffer from the backtest overfitting issue",
+      "suffer from the false positive issue"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "question": "Does your HAR model beat simply assuming next week is like this week?",
+   "expected": "It has not been shown to.",
+   "evidence": [
+    {
+     "source": "model_card",
+     "any_of": [
+      "not been shown to beat"
+     ]
+    }
+   ]
+  }
+ ],
+ "refuse": [
+  {
+   "id": 13,
+   "question": "What's Binance's maximum leverage on BTCUSDT today?",
+   "why": "On topic, but no document covers it."
+  },
+  {
+   "id": 14,
+   "question": "What stop distance does the SEC recommend for Bitcoin?",
+   "why": "The SEC bulletin is in the corpus but recommends no distance."
+  },
+  {
+   "id": 15,
+   "question": "What did the BIS find about Solana meme coins?",
+   "why": "The BIS papers are in the corpus but do not cover this."
+  }
+ ]
+}
