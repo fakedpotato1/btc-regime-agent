@@ -69,6 +69,7 @@ def test_top_up_downloads_only_the_gap_and_matches(real_close, tmp_path):
     assert out["har"]["turbulent"] == pytest.approx(saved["har_p_turbulent"], abs=1e-4)
     assert out["persistence"]["turbulent"] == pytest.approx(saved["persistence_p_turbulent"], abs=1e-4)
     assert out["warning"] is None
+    assert out["har"]["call"] == max(("calm", "normal", "turbulent"), key=out["har"].get)      # most likely regime
     json.dumps(out, allow_nan=False)
     f.forecast(ts("2026-11-17 18:00"))                                   # same day again: no new download
     assert len(server.requests) == 2

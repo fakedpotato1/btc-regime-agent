@@ -14,8 +14,6 @@ import httpx
 import numpy as np
 import pandas as pd
 
-from backtest.sizing import hysteresis_calls
-
 REPO = Path(__file__).resolve().parents[2]
 MODEL_FILE = REPO / "models" / "har_regime_v1.json"
 HISTORY_FILE = REPO / "data" / "processed" / "btc_daily_rv.csv"
@@ -25,6 +23,8 @@ HOUR_MS = 3_600_000
 MIN_USABLE_HOURS = 20
 MAX_STALE_DAYS = 2          # if prices cannot be refreshed, an older forecast is refused
 NAMES = ("calm", "normal", "turbulent")
+CALL_NOTE = ("The call is HAR's most likely regime. In the 2025-26 test it caught 76% of turbulent weeks, "
+             "but 54% of its turbulent calls were false alarms, and it can change from day to day.")
 
 
 class ForecastUnavailable(RuntimeError):
@@ -118,16 +118,17 @@ class RegimeForecaster:
         if behind > 0:
             warning = f"{warning or ''} This forecast uses data up to {day.date()}.".strip()
         row, now_name = table.iloc[-1], NAMES[int(table["regime_now"].iloc[-1])]
-        calls = hysteresis_calls(table[["p_calm", "p_normal", "p_turbulent"]])
+        call = max(NAMES, key=lambda n: row[f"p_{n}"])                  # plan section 8, amendment 2
         return {
             "data_until": str(day.date()),
             "forecast_from": str((day + DAY).date()), "forecast_to": str((day + 7 * DAY).date()),
             "current_regime": now_name,
-            "har": {"call": NAMES[int(calls.iloc[-1])], **{n: round(float(row[f"p_{n}"]), 4) for n in NAMES}},
+            "har": {"call": call, **{n: round(float(row[f"p_{n}"]), 4) for n in NAMES}},
             "persistence": {n: round(v, 4) for n, v in self.card["persistence_table"][now_name].items()},
             "volatility": {"last_7_days": round(float(row["vol_now"]), 4),
                            "har_forecast": round(float(row["vol_forecast"]), 4)},
             "model": {"name": self.card["name"], "version": self.card["version"]},
+            "call_note": CALL_NOTE,
             "disclaimer": self.card["evaluation"]["app_disclaimer"],
             "warning": warning,
         }

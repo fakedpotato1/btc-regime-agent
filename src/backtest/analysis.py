@@ -20,6 +20,7 @@ CAVEATS = [
     "The forecast is about how much BTC moves, not its direction.",
     "Many sizing rules are compared, so the best one may look good by luck. Past results do not predict future ones.",
     "Fees are included. Funding and slippage are not.",
+    "Regimes here use a smoothed call (turbulent above 60%, until below 40%), so they can differ from the live forecast's call.",
 ]
 
 

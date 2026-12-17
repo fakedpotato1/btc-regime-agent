@@ -211,6 +211,7 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 **Amendment 2 (2026-12-17): the app's turbulent warning.** The original smoothing rule (warn above P(turbulent) 0.60, stop below 0.40) caught 61% of turbulent weeks on 2023-24, against 81% for HAR's most likely regime. Nine settings were compared on 2023-24 only, and **0.50 / 0.35** was picked: 78% caught, 184 false alarms against 227, and 45 on/off switches against 107.
 - **This is a post-test change.** The 2025-26 results for the original rule and for the most likely regime had already been seen and partly motivated it.
 - **Decision rule, written before running 0.50 / 0.35 on 2025-26:** keep it only if it catches at least 90% of the turbulent weeks that the most likely regime catches, with fewer false alarms and fewer on/off switches. Otherwise the app shows the most likely regime. Because 2025-26 is used for this choice, its figures for the app's warning are descriptive, not a clean test.
+- **Result (run once, 2026-12-17): the app shows the most likely regime.** 0.50 / 0.35 caught 115 of 178 turbulent weeks, 85% of the 136 caught by the most likely regime, so it failed the 90% condition. It did have fewer false alarms (133 against 160) and fewer on/off switches (33 against 89). Both were right about 46% of the time when they said turbulent, against 49% for persistence, which caught 84.
 - **Unchanged:** the model, its probabilities, the failed test verdict, and the backtest, which keeps 0.60 / 0.40 so that the section 7 result stands.
 
 **RAG**
