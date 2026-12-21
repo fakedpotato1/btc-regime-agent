@@ -20,12 +20,17 @@ FAILED = "I could not produce a reliable answer with sources this time. Please t
 INSTRUCTIONS = """You answer questions about Bitcoin trading risk using ONLY the numbered passages below.
 
 Rules:
+- Start with a direct answer to the question in the first sentence, using the passage that addresses it most directly.
+  Then add supporting detail. Do not answer a side issue instead of the question.
+- General guidance answers a general question even if it was written for another market (for example stocks):
+  use it, and say which market it was written for. Answer "not found" only if no passage addresses the question.
 - Use only facts stated in the passages. Do not add facts from your own knowledge.
 - After every sentence that uses a passage, put its number in square brackets, e.g. [2]. Cite only passages you used.
 - Copy any number exactly as it appears in a passage. Never calculate or estimate new numbers.
 - If the passages do not answer the question, set "found" to false and leave "answer" empty. Do not guess.
-- A passage marked "our summary" is this project's summary of a paper: say "according to our summary of <paper>".
-  A passage marked "this project's own document" describes this project: say "according to this project's notes".
+- Each passage is labelled "published paper", "our summary" or "this project's own document". Name sources by that label:
+  a published paper by its authors; "our summary of <paper>" ONLY for passages labelled "our summary";
+  "this project's notes" for this project's own documents.
 - If passages disagree, say so and cite both.
 - Do not give personal financial advice. Write 2 to 5 plain-English sentences.
 
@@ -40,9 +45,9 @@ class Reply(BaseModel):
 
 def _label(i: int, doc) -> str:
     m = doc.meta
-    kind = " (our summary)" if m["kind"] == "summary" else " (this project's own document)" if m["kind"] == "own" else ""
+    kind = {"summary": "our summary", "own": "this project's own document"}.get(m["kind"], "published paper")
     page = f", page {m['page_from']}" if m.get("page_from") else ""
-    return f"[{i}] {m['title']}{kind}, {m['authors']} ({m['year']}){page}\n{doc.content}"
+    return f"[{i}] ({kind}) {m['title']}, {m['authors']} ({m['year']}){page}\n{doc.content}"
 
 
 def _marks(text: str) -> set[int]:
