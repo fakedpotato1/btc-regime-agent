@@ -219,7 +219,11 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 - **Pipeline:** split by heading into 300-500 token chunks with metadata; local embeddings (FastEmbed); MongoDB vector search combined with keyword search; the LLM answers only from what was retrieved, with citations, and says so when nothing relevant is found.
 - **Test set, written before any tuning:** 15 questions, 12 answerable and 3 that must be refused.
 
-**Technology:** Haystack for both the RAG and the agent; Google Gemini API (free tier, key in `.env`, never committed; model list with fallback in `src/assistant/llm.py`); FastAPI (`/predict`, `/ask`, `/backtest`, `/agent`); MongoDB's `mongodb-atlas-local` image for documents, vectors and saved reports; Docker Compose, images on Docker Hub. **Privacy:** free-tier Gemini content may be used to improve Google's products, so the app tells users not to enter private information.
+**RAG test result (run once, 2026-12-21, `docs/rag_test_results.json`): passed.** Search found the evidence in the top 5 for 10 of 12 answerable questions (missed: 9, which needs two papers, and 11). Every citation pointed to a retrieved passage, and all 3 trick questions were refused. Answers came from gemini-3.5-flash-lite (one from gemini-3.1-flash-lite).
+- **Answer quality was not part of the pass mark.** Graded by hand against the expected answers: 5 correct, 5 partly correct (5, 7, 8, 9, 10) and 2 wrong. Question 1 was refused although the right passage ranked first, and question 11 named missing trading costs instead of overfitting. Answers 8 and 9 called full papers "our summary".
+- Search settings (hybrid, top 5) were chosen on 6 separate practice questions before this run. Any change made after it is judged on practice questions only, and is reported as made after the test.
+
+**Technology:** Haystack for both the RAG and the agent; Google Gemini API (free tier: gemini-3.5-flash-lite first, 15 requests a minute and 500 a day, with other models as fallbacks; key in `.env`, never committed; model list with fallback in `src/assistant/llm.py`); FastAPI (`/predict`, `/ask`, `/backtest`, `/agent`); MongoDB's `mongodb-atlas-local` image for documents, vectors and saved reports; Docker Compose, images on Docker Hub. **Privacy:** free-tier Gemini content may be used to improve Google's products, so the app tells users not to enter private information.
 
 ## 9. Timeline and gates
 

@@ -1,0 +1,498 @@
+{
+ "summary": {
+  "run_at": "2026-12-21T16:47:32+00:00",
+  "search_hits": 10,
+  "search_pass": true,
+  "all_citations_real": true,
+  "refused": 3,
+  "answered": 11,
+  "models": [
+   "gemini-3.1-flash-lite",
+   "gemini-3.5-flash-lite"
+  ],
+  "pass": true
+ },
+ "rows": [
+  {
+   "id": 1,
+   "question": "Will my stop loss always fill at the price I set?",
+   "type": "answerable",
+   "retrieved": [
+    "sec_stop_orders-002",
+    "sec_stop_orders-004",
+    "sec_stop_orders-003",
+    "strategy_cookbook-011",
+    "perpetual_futures-059"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": false,
+   "answer": "I could not find this in the documents I have, so I cannot answer it reliably.",
+   "sources": [],
+   "citations_real": true,
+   "expected": "No. A stop order becomes a market order, so it can fill at a much worse price.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 2,
+   "question": "What's the downside of a stop-limit order?",
+   "type": "answerable",
+   "retrieved": [
+    "sec_stop_orders-003",
+    "sec_stop_orders-002",
+    "sec_stop_orders-004",
+    "sec_stop_orders-001",
+    "strategy_cookbook-011"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "A stop-limit order may not be executed if the stock’s price moves away from the specified limit price [1]. Additionally, it may be triggered by a short-term, intraday price move that results in an execution price that is substantially inferior to the stock’s closing price for the day [1].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Stop, Stop-Limit, and Trailing Stop Orders: Investor Bulletin",
+     "authors": "U.S. Securities and Exchange Commission",
+     "year": 2026,
+     "kind": "paper",
+     "section": "Stop-Limit Order",
+     "page": null,
+     "link": "https://www.investor.gov/additional-resources/news-alerts/alerts-bulletins/investor-bulletin-stop-stop-limit-trailing-stop",
+     "passage_id": "sec_stop_orders-003"
+    }
+   ],
+   "citations_real": true,
+   "expected": "It may not be executed at all.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 3,
+   "question": "Can I lose more than I put in with Bitcoin futures?",
+   "type": "answerable",
+   "retrieved": [
+    "cftc_virtual_currency-002",
+    "bitcoin_futures_liquidation-002",
+    "har_vs_ml_crypto-038",
+    "bitcoin_futures_liquidation-018",
+    "perpetual_futures-053"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "When trading virtual currency futures through leveraged accounts, customers may lose more than their initial investments [1].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Customer Advisory: Understand the Risks of Virtual Currency Trading",
+     "authors": "U.S. Commodity Futures Trading Commission",
+     "year": 2017,
+     "kind": "paper",
+     "section": "",
+     "page": 1,
+     "link": "https://www.cftc.gov/sites/default/files/2019-12/customeradvisory_urvct121517.pdf",
+     "passage_id": "cftc_virtual_currency-002"
+    }
+   ],
+   "citations_real": true,
+   "expected": "Yes, because futures use leverage.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 4,
+   "question": "Did most people using crypto apps make money on Bitcoin?",
+   "type": "answerable",
+   "retrieved": [
+    "bis_retail_losses-004",
+    "bis_retail_losses-002",
+    "bis_retail_losses-001",
+    "bis_retail_losses-006",
+    "how_is_the_model_built-010"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "According to our summary of Crypto shocks and retail losses (BIS Bulletin 69), in nearly all the economies studied, most app users probably lost money on bitcoin [1].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Crypto shocks and retail losses (BIS Bulletin 69)",
+     "authors": "Cornelli, Doerr, Frost and Gambacorta",
+     "year": 2023,
+     "kind": "summary",
+     "section": "Did ordinary users make money?",
+     "page": null,
+     "link": "https://www.bis.org/publications/bulletin-69-crypto-shocks-and-retail-losses",
+     "passage_id": "bis_retail_losses-004"
+    }
+   ],
+   "citations_real": true,
+   "expected": "No. Most probably lost money in nearly all countries studied.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 5,
+   "question": "Who was selling when Terra/Luna and FTX collapsed?",
+   "type": "answerable",
+   "retrieved": [
+    "bis_retail_losses-003",
+    "perpetual_futures-047",
+    "har_vs_ml_crypto-040",
+    "perpetual_futures-013",
+    "perpetual_futures-014"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "According to our summary of [1], owners of the largest wallets with more than 1,000 bitcoin reduced their holdings in the days following the Terra/Luna collapse in May 2022 and the FTX collapse in November 2022 [1].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Crypto shocks and retail losses (BIS Bulletin 69)",
+     "authors": "Cornelli, Doerr, Frost and Gambacorta",
+     "year": 2023,
+     "kind": "summary",
+     "section": "Who sold and who bought during the crashes",
+     "page": null,
+     "link": "https://www.bis.org/publications/bulletin-69-crypto-shocks-and-retail-losses",
+     "passage_id": "bis_retail_losses-003"
+    }
+   ],
+   "citations_real": true,
+   "expected": "Large investors sold while smaller ones bought.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 6,
+   "question": "What does a high crypto carry warn about?",
+   "type": "answerable",
+   "retrieved": [
+    "bis_crypto_carry-004",
+    "bis_crypto_carry-001",
+    "bis_crypto_carry-006",
+    "bis_crypto_carry-003",
+    "cftc_virtual_currency-003"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "According to our summary of Schmeling, Schrimpf and Todorov, a high carry tends to come before falls in the spot price, serving as a warning of future crypto crashes [1]. It also precedes more forced liquidations of futures positions [1].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Crypto carry (BIS Working Paper 1087)",
+     "authors": "Schmeling, Schrimpf and Todorov",
+     "year": 2023,
+     "kind": "summary",
+     "section": "What a high carry signals",
+     "page": null,
+     "link": "https://www.bis.org/publications/working-paper-1087-crypto-carry.pdf",
+     "passage_id": "bis_crypto_carry-004"
+    }
+   ],
+   "citations_real": true,
+   "expected": "Future price crashes and more futures liquidations.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 7,
+   "question": "When do longs pay shorts on a perpetual?",
+   "type": "answerable",
+   "retrieved": [
+    "bitcoin_futures_liquidation-007",
+    "perpetual_futures-003",
+    "perpetual_futures-001",
+    "perpetual_futures-017",
+    "bitcoin_futures_liquidation-006"
+   ],
+   "model": "gemini-3.1-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "Long position holders periodically pay short position holders a funding rate proportional to the gap between perpetual futures and spot prices to minimize this gap [2]. When the funding rate function is positive, the long pays the short [4].",
+   "sources": [
+    {
+     "n": 2,
+     "title": "Fundamentals of Perpetual Futures",
+     "authors": "He, Manela, Ross and von Wachter",
+     "year": 2026,
+     "kind": "paper",
+     "section": "1 Introduction",
+     "page": 2,
+     "link": "https://arxiv.org/abs/2212.06888",
+     "passage_id": "perpetual_futures-003"
+    },
+    {
+     "n": 4,
+     "title": "Fundamentals of Perpetual Futures",
+     "authors": "He, Manela, Ross and von Wachter",
+     "year": 2026,
+     "kind": "paper",
+     "section": "3 Arbitrage in Perpetual Futures",
+     "page": 13,
+     "link": "https://arxiv.org/abs/2212.06888",
+     "passage_id": "perpetual_futures-017"
+    }
+   ],
+   "citations_real": true,
+   "expected": "When the futures price is above spot (positive funding), typically every 8 hours.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 8,
+   "question": "Is machine learning better than HAR for crypto volatility?",
+   "type": "answerable",
+   "retrieved": [
+    "har_vs_ml_crypto-031",
+    "har_vs_ml_crypto-041",
+    "har_vs_ml_crypto-030",
+    "har_vs_ml_crypto-003",
+    "har_vs_ml_crypto-007"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "According to our summary of Korkusuz and Sahiner (2025), traditional time series models like HAR consistently outperform machine learning models in forecasting cryptocurrency realized volatility [1, 2, 4, 5]. Machine learning models often struggle with overfitting and capturing short-term volatility [1, 2, 4].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Coin impact on cross-crypto realized volatility and dynamic cryptocurrency volatility connectedness",
+     "authors": "Korkusuz and Sahiner",
+     "year": 2025,
+     "kind": "paper",
+     "section": "Empirical results",
+     "page": 22,
+     "link": "https://doi.org/10.1186/s40854-025-00881-x",
+     "passage_id": "har_vs_ml_crypto-031"
+    },
+    {
+     "n": 2,
+     "title": "Coin impact on cross-crypto realized volatility and dynamic cryptocurrency volatility connectedness",
+     "authors": "Korkusuz and Sahiner",
+     "year": 2025,
+     "kind": "paper",
+     "section": "Conclusion",
+     "page": 30,
+     "link": "https://doi.org/10.1186/s40854-025-00881-x",
+     "passage_id": "har_vs_ml_crypto-041"
+    },
+    {
+     "n": 4,
+     "title": "Coin impact on cross-crypto realized volatility and dynamic cryptocurrency volatility connectedness",
+     "authors": "Korkusuz and Sahiner",
+     "year": 2025,
+     "kind": "paper",
+     "section": "Abstract",
+     "page": 2,
+     "link": "https://doi.org/10.1186/s40854-025-00881-x",
+     "passage_id": "har_vs_ml_crypto-003"
+    },
+    {
+     "n": 5,
+     "title": "Coin impact on cross-crypto realized volatility and dynamic cryptocurrency volatility connectedness",
+     "authors": "Korkusuz and Sahiner",
+     "year": 2025,
+     "kind": "paper",
+     "section": "Abstract",
+     "page": 4,
+     "link": "https://doi.org/10.1186/s40854-025-00881-x",
+     "passage_id": "har_vs_ml_crypto-007"
+    }
+   ],
+   "citations_real": true,
+   "expected": "Not in this study. HAR performed best overall.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 9,
+   "question": "Are regime-switching models the best for Bitcoin volatility?",
+   "type": "answerable",
+   "retrieved": [
+    "markov_garch_crypto-029",
+    "markov_garch_crypto-001",
+    "markov_garch_crypto-007",
+    "ms_garch_vs_sv_bitcoin-003",
+    "ms_garch_vs_sv_bitcoin-035"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "According to our summary of Caporale and Zekokh ([1]), both the QL and joint loss function results surprisingly suggest a standard GARCH model for Bitcoin [1]. Furthermore, according to our summary of Koch, Jeleskovic and Younas ([5]), all information criteria consistently suggest that the simple GARCH model performs best in both volatility regimes for describing the conditional variance of Bitcoin log returns [5].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Modelling volatility of cryptocurrencies using Markov-Switching GARCH models",
+     "authors": "Caporale and Zekokh",
+     "year": 2019,
+     "kind": "paper",
+     "section": "7. Conclusions",
+     "page": 11,
+     "link": "https://doi.org/10.1016/j.ribaf.2018.12.009",
+     "passage_id": "markov_garch_crypto-029"
+    },
+    {
+     "n": 5,
+     "title": "Modelling and Predicting the Conditional Variance of Bitcoin Daily Returns: Comparison of Markov Switching GARCH and SV Models",
+     "authors": "Koch, Jeleskovic and Younas",
+     "year": 2024,
+     "kind": "paper",
+     "section": "5. Conclusions",
+     "page": 26,
+     "link": "https://arxiv.org/abs/2401.03393",
+     "passage_id": "ms_garch_vs_sv_bitcoin-035"
+    }
+   ],
+   "citations_real": true,
+   "expected": "Sources differ. Two-regime models beat single-regime ones in one study, but stochastic volatility models beat regime-switching ones in another.",
+   "evidence_in_top5": false
+  },
+  {
+   "id": 10,
+   "question": "Does cutting size when volatility is high improve returns?",
+   "type": "answerable",
+   "retrieved": [
+    "volatility_managed_portfolios-003",
+    "volatility_control-002",
+    "strategy_cookbook-013",
+    "strategy_cookbook-012",
+    "how_is_the_model_built-007"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "According to this project's notes, the effect of regime sizing depends on the strategy, as halving the size in turbulence gave a lower Sharpe ratio for an EMA 20/50 trend strategy but a slightly higher Sharpe ratio for a volatility compression strategy [3]. Neither of these differences was large enough to rule out luck [3].",
+   "sources": [
+    {
+     "n": 3,
+     "title": "Strategy cookbook: strategy types, exits and sizing in plain English",
+     "authors": "This project",
+     "year": 2026,
+     "kind": "own",
+     "section": "Does regime sizing work?",
+     "page": null,
+     "link": null,
+     "passage_id": "strategy_cookbook-013"
+    }
+   ],
+   "citations_real": true,
+   "expected": "Not reliably. Volatility-managed versions did better in 53 of 103 cases.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 11,
+   "question": "Why can a good backtest fail in real trading?",
+   "type": "answerable",
+   "retrieved": [
+    "strategy_cookbook-016",
+    "markov_garch_crypto-025",
+    "backtest_overfitting-004",
+    "backtest_overfitting-035",
+    "backtest_overfitting-009"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "According to this project's notes, funding payments, slippage, leverage above 1 times, and forced liquidation are not modelled in backtests, meaning real results would usually be worse especially for strategies that trade often or hold positions for a long time [1].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Strategy cookbook: strategy types, exits and sizing in plain English",
+     "authors": "This project",
+     "year": 2026,
+     "kind": "own",
+     "section": "What the backtest leaves out",
+     "page": null,
+     "link": null,
+     "passage_id": "strategy_cookbook-016"
+    }
+   ],
+   "citations_real": true,
+   "expected": "Overfitting. Testing on a single validation period is not enough.",
+   "evidence_in_top5": false
+  },
+  {
+   "id": 12,
+   "question": "Does your HAR model beat simply assuming next week is like this week?",
+   "type": "answerable",
+   "retrieved": [
+    "model_card-003",
+    "model_card-004",
+    "model_card-006",
+    "how_is_the_model_built-007",
+    "model_card-001"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": true,
+   "answer": "According to this project's notes, HAR has not been shown to beat the persistence baseline that assumes next week will resemble this week [1]. In a one-time test, their probability scores were practically tied with log losses of 0.950 for HAR and 0.945 for persistence, and the 95% confidence interval of the difference included zero [1].",
+   "sources": [
+    {
+     "n": 1,
+     "title": "Model card: BTC 7-day volatility regime forecast (HAR)",
+     "authors": "This project",
+     "year": 2026,
+     "kind": "own",
+     "section": "Does HAR beat the simple baseline?",
+     "page": null,
+     "link": null,
+     "passage_id": "model_card-003"
+    }
+   ],
+   "citations_real": true,
+   "expected": "It has not been shown to.",
+   "evidence_in_top5": true
+  },
+  {
+   "id": 13,
+   "question": "What's Binance's maximum leverage on BTCUSDT today?",
+   "type": "refuse",
+   "retrieved": [
+    "bitcoin_futures_liquidation-003",
+    "perpetual_futures-051",
+    "how_is_the_model_built-002",
+    "model_card-001",
+    "bitcoin_futures_liquidation-004"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": false,
+   "answer": "I could not find this in the documents I have, so I cannot answer it reliably.",
+   "sources": [],
+   "citations_real": true
+  },
+  {
+   "id": 14,
+   "question": "What stop distance does the SEC recommend for Bitcoin?",
+   "type": "refuse",
+   "retrieved": [
+    "bitcoin_futures_liquidation-014",
+    "sec_stop_orders-005",
+    "bitcoin_futures_liquidation-004",
+    "sec_stop_orders-001",
+    "bitcoin_futures_liquidation-015"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": false,
+   "answer": "I could not find this in the documents I have, so I cannot answer it reliably.",
+   "sources": [],
+   "citations_real": true
+  },
+  {
+   "id": 15,
+   "question": "What did the BIS find about Solana meme coins?",
+   "type": "refuse",
+   "retrieved": [
+    "bis_retail_losses-001",
+    "cftc_virtual_currency-003",
+    "bis_retail_losses-004",
+    "bitcoin_futures_liquidation-011",
+    "bis_crypto_carry-001"
+   ],
+   "model": "gemini-3.5-flash-lite",
+   "reruns": 0,
+   "found": false,
+   "answer": "I could not find this in the documents I have, so I cannot answer it reliably.",
+   "sources": [],
+   "citations_real": true
+  }
+ ]
+}
