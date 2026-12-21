@@ -1,0 +1,45 @@
+{
+ "purpose": "Tuning set for search settings. Separate from the 15 frozen questions, which are run once at the end.",
+ "questions": [
+  {
+   "question": "How much leverage did traders who got liquidated typically use?",
+   "relevant": [
+    "bitcoin_futures_liquidation-001"
+   ]
+  },
+  {
+   "question": "Do bitcoin futures give me actual bitcoin?",
+   "relevant": [
+    "cftc_virtual_currency-002"
+   ]
+  },
+  {
+   "question": "Why did you pick HAR instead of LightGBM?",
+   "relevant": [
+    "how_is_the_model_built-005"
+   ]
+  },
+  {
+   "question": "Can I use RSI in my strategy?",
+   "relevant": [
+    "strategy_cookbook-001"
+   ]
+  },
+  {
+   "question": "How does a trailing stop work?",
+   "relevant": [
+    "sec_stop_orders-004"
+   ]
+  },
+  {
+   "question": "What are SARV models?",
+   "relevant": [
+    "ms_garch_vs_sv_bitcoin-017",
+    "ms_garch_vs_sv_bitcoin-018",
+    "ms_garch_vs_sv_bitcoin-019",
+    "ms_garch_vs_sv_bitcoin-020",
+    "ms_garch_vs_sv_bitcoin-021"
+   ]
+  }
+ ]
+}
