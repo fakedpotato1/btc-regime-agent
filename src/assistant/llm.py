@@ -11,7 +11,9 @@ from haystack.utils import Secret  # noqa: E402
 from haystack_integrations.components.generators.google_genai import GoogleGenAIChatGenerator  # noqa: E402
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-MODELS = ["gemini-3.6-flash", "gemini-3.5-flash-lite"]               # tried in this order; each must support tools
+# Tried in this order; each must support tools and JSON replies. On the free tier each model has its own daily
+# quota (gemini-3.6-flash: 20 requests a day), and busy models answer 503, so a longer list keeps the app working.
+MODELS = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
 
 
 class MissingKey(RuntimeError):
@@ -25,6 +27,6 @@ def make_llm(env_file: Path = ENV_FILE) -> FallbackChatGenerator:
         raise MissingKey("GEMINI_API_KEY is not set. Copy .env.example to .env and put your key after the = sign.")
     return FallbackChatGenerator([
         GoogleGenAIChatGenerator(api_key=Secret.from_env_var("GEMINI_API_KEY"), model=name,
-                                 generation_kwargs={"temperature": 0.0}, timeout=30, max_retries=1)
+                                 generation_kwargs={"temperature": 0.0}, timeout=20, max_retries=0)    # fail fast, next model
         for name in MODELS
     ])
