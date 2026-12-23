@@ -39,15 +39,15 @@ class FakeForecaster:
 
 def ask(forecaster):
     llm = ScriptedLLM()
-    out = make_agent(llm=llm, forecaster=forecaster).run(messages=[ChatMessage.from_user("Regime next week?")])
+    out = make_agent(llm=llm, forecaster=forecaster, answer_fn=lambda q: None).run(messages=[ChatMessage.from_user("Regime next week?")])
     return llm, out["messages"]
 
 
 def test_agent_calls_the_tool_and_gets_its_numbers():
     llm, messages = ask(FakeForecaster())
-    assert llm.seen[0][1] == ["predict_regime"]
+    assert llm.seen[0][1] == ["predict_regime", "search_documents", "draft_strategy", "run_backtest"]
     assert llm.seen[0][0][0].text == SYSTEM_PROMPT
-    assert json.loads(messages[-1].text.removeprefix("Tool said: "))["har"]["turbulent"] == 0.93
+    assert json.loads(messages[-1].text.removeprefix("Tool said: "))["har"]["turbulent"] == "93%"      # formatted by the tool
 
 
 def test_forecast_failure_reaches_the_llm_as_a_message():
@@ -70,9 +70,9 @@ def test_fallback_model_takes_over():
         def run(self, messages: list[ChatMessage], tools=None, **kwargs):
             raise RuntimeError("429 quota")
 
-    out = make_agent(llm=FallbackChatGenerator([RateLimited(), ScriptedLLM()]), forecaster=FakeForecaster()).run(
+    out = make_agent(llm=FallbackChatGenerator([RateLimited(), ScriptedLLM()]), forecaster=FakeForecaster(), answer_fn=lambda q: None).run(
         messages=[ChatMessage.from_user("Regime next week?")])
-    assert "0.93" in out["messages"][-1].text
+    assert "93%" in out["messages"][-1].text
 
 
 def test_models_are_tried_in_the_listed_order(tmp_path, monkeypatch):

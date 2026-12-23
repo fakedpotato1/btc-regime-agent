@@ -204,6 +204,21 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 
 **Roles:** numbers come only from the predict and backtest tools; explanations come from the retrieved documents; the LLM connects the two and never computes its own figures. It may show what a smaller size *would have* done, but must not present regime sizing as a proven improvement, because section 7 found it did not help.
 
+**Agent design (step 5a, 2026-12-22).** Four tools; the agent explains, the tools produce every number.
+
+| Tool | Does | Called |
+|---|---|---|
+| `predict_regime` | Next week's regime, HAR next to persistence | Only when the user asks about the regime |
+| `search_documents` | Cited answer from the 15 documents (step 4c) | Only when the user asks what the documents or the project say |
+| `draft_strategy` | Checks a strategy written in the rule language and describes it in plain English; does not run it | When the user describes a strategy |
+| `run_backtest` | Runs a draft and returns a summary of the report | Only after the user pressed **Confirm** in the app |
+
+- **Confirmation is a button in the app**, recorded by code. The agent cannot confirm, even if the chat seems to say yes.
+- **Fixed dates:** every backtest runs from 2023-01-02 to 2026-11-16, the days with out-of-sample forecasts, so the split by predicted regime is always available. Users cannot choose dates. This period includes the 2025-26 test, so these backtests describe the past and are not a clean test.
+- **The agent sees a summary**, with numbers already formatted (e.g. "38.7%"); trades and the equity curve go to the screen only.
+- **Number check:** every number in a reply must appear in a tool result or the user's message; one retry, then a warning is shown.
+- **Limits:** at most 2 attempts to fix an invalid strategy, at most 8 steps per question.
+
 **Live forecast** (`src/regime/`): nothing is trained at run time. HAR needs 30 days of daily volatility; the calm/normal/turbulent cut-offs need the trailing 365 days. The app ships the daily volatility history and downloads only the days after it ends, from Binance's public feed (no key). Only completed UTC days are used. If prices cannot be refreshed, a forecast up to 2 days old is shown with a warning; anything older is refused.
 
 **Which model the app serves (fixed at the phase 2 freeze, before the test):** the frozen champion, whatever the test says, always shown next to the persistence baseline. It did not pass, so the app states plainly that its forecast has not been shown to beat persistence.
