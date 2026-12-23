@@ -5,6 +5,7 @@ data/processed/*
 # Small derived files the app needs at run time
 !data/processed/regime_forecasts.parquet
 !data/processed/btc_daily_rv.csv
+!data/processed/btcusdt_1h_usable.parquet
 archive/
 
 # Local tool settings

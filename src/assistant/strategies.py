@@ -127,6 +127,11 @@ class StrategyDrafts:
     def report(self, draft_id: str) -> dict | None:
         return self._drafts[draft_id].report
 
+    def listing(self) -> list[dict]:
+        """What the app shows: each draft's description, whether it was confirmed, and whether it has run."""
+        return [{"id": i, "description": self.describe(i), "confirmed": d.confirmed, "has_report": d.report is not None}
+                for i, d in self._drafts.items()]
+
 
 def summarize(report: dict) -> dict:
     """The parts of the report the agent explains, with every number already formatted."""

@@ -204,6 +204,8 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 
 **Roles:** numbers come only from the predict and backtest tools; explanations come from the retrieved documents; the LLM connects the two and never computes its own figures. It may show what a smaller size *would have* done, but must not present regime sizing as a proven improvement, because section 7 found it did not help.
 
+**Backend (step 5b, 2026-12-23).** MongoDB holds three collections: `passages` (step 4c), `conversations` (every message, tool calls included, so a chat continues after a page reload) and `reports` (each full backtest report, saved once per conversation and strategy). Strategy drafts and their Confirm state are kept in the server's memory, so a restart means asking for the draft again. The hourly prices for backtests ship with the app as `data/processed/btcusdt_1h_usable.parquet` (2.6 MB: usable hours from 2020-04-01 to 2026-11-23, OHLCV only); backtest dates are fixed, so the file never needs updating. If the database is down, endpoints answer 503 "try again later".
+
 **Agent design (step 5a, 2026-12-22).** Four tools; the agent explains, the tools produce every number.
 
 | Tool | Does | Called |
@@ -238,7 +240,7 @@ Run on 2026-12-15 **after** the section 7 result, which they do not change. Para
 - **Answer quality was not part of the pass mark.** Graded by hand against the expected answers: 5 correct, 5 partly correct (5, 7, 8, 9, 10) and 2 wrong. Question 1 was refused although the right passage ranked first, and question 11 named missing trading costs instead of overfitting. Answers 8 and 9 called full papers "our summary".
 - Search settings (hybrid, top 5) were chosen on 6 separate practice questions before this run. Any change made after it is judged on practice questions only, and is reported as made after the test.
 
-**Technology:** Haystack for both the RAG and the agent; Google Gemini API (free tier: gemini-3.5-flash-lite first, 15 requests a minute and 500 a day, with other models as fallbacks; key in `.env`, never committed; model list with fallback in `src/assistant/llm.py`); FastAPI (`/predict`, `/ask`, `/backtest`, `/agent`); MongoDB's `mongodb-atlas-local` image for documents, vectors and saved reports; Docker Compose, images on Docker Hub. **Privacy:** free-tier Gemini content may be used to improve Google's products, so the app tells users not to enter private information.
+**Technology:** Haystack for both the RAG and the agent; Google Gemini API (free tier: gemini-3.5-flash-lite first, 15 requests a minute and 500 a day, with other models as fallbacks; key in `.env`, never committed; model list with fallback in `src/assistant/llm.py`); FastAPI (`/health`, `/predict`, `/ask`, `/chat`, a confirm endpoint for the Confirm button, `/conversations/{id}`, `/reports/{id}`; code in `src/api/`); MongoDB's `mongodb-atlas-local` image for documents, vectors and saved reports; Docker Compose, images on Docker Hub. **Privacy:** free-tier Gemini content may be used to improve Google's products, so the app tells users not to enter private information.
 
 ## 9. Timeline and gates
 
