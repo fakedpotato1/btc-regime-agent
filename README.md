@@ -1,46 +1,132 @@
+<div align="center">
+
 # BTC Regime Assistant
 
-A chat assistant that forecasts **next week's Bitcoin volatility regime** (calm, normal or turbulent), answers
-questions **from research documents with citations**, and **backtests trading strategies** you describe in plain
-English.
+**Forecast next week's Bitcoin volatility, ask the research, and backtest strategy ideas, all in one chat.**
 
-![The app: next week's forecast in the sidebar, and a backtest report in the chat](docs/screenshot.png)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-fakedpotato%2Fbtc--regime--app-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/fakedpotato/btc-regime-app)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## Quick start
+[Overview](#overview) · [Getting started](#getting-started) · [How it works](#how-it-works) · [Development](#development)
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and a free Gemini API key.
+![The app: next week's forecast in the sidebar and a backtest report in the chat](docs/screenshot.png)
 
-1. Get a key at [Google AI Studio](https://aistudio.google.com/apikey).
-2. Copy `.env.example` to `.env` and put your key after the `=`:
-   ```
-   GEMINI_API_KEY=your_key_here
-   ```
-3. Start the app from this folder:
-   ```
-   docker compose up -d
-   ```
-4. Open **http://localhost:8501**.
+</div>
 
-The first start takes a few minutes: Docker downloads the images, then the app loads its documents into the
-database (about a minute). Later starts take seconds. To stop: `docker compose down`. Adding `-v` also deletes the
-saved chats and reports.
+## Overview
 
-> `docker compose up` downloads the ready-made app image `fakedpotato/btc-regime-app:1.0` from Docker Hub. If it
-> isn't available, it builds the image from the `Dockerfile` instead. After changing the code, rebuild with
-> `docker compose up -d --build`.
+BTC Regime Assistant is a chat app with three jobs:
 
-## What you can ask
+- **Forecast.** It predicts whether the next 7 days of BTC will be *calm*, *normal* or *turbulent*, using a HAR
+  volatility model, and always shows a simple baseline (next week = this week) beside it.
+- **Answer from research.** It answers questions from 15 documents (papers, regulator guides and this project's own
+  notes) and cites its sources.
+- **Backtest.** You describe a strategy in plain English. The assistant writes the rules, you check them and press
+  **Confirm**, and it backtests the strategy on BTCUSDT with fees included. The report shows how it did against buy
+  and hold, how it did in each predicted regime, and whether trading smaller in some regimes would have helped.
 
-| Ask | What happens |
+> [!IMPORTANT]
+> The forecast is about **how much** BTC moves, not which way. The HAR model has not been shown to beat the simple
+> baseline, so treat it as a second opinion. Nothing here is financial advice.
+
+## Getting started
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and a free Gemini API key from
+[Google AI Studio](https://aistudio.google.com/apikey). Pick one of the two options below.
+
+### Option 1: from this repository
+
+```bash
+git clone https://github.com/fakedpotato1/btc-regime-agent.git
+cd btc-regime-agent
+cp .env.example .env          # then put your key after GEMINI_API_KEY=
+docker compose up -d
+```
+
+Open **http://localhost:8501**.
+
+### Option 2: from Docker Hub only
+
+The [image](https://hub.docker.com/r/fakedpotato/btc-regime-app) contains the code, model, data and documents, so
+two files are enough. In an empty folder, create:
+
+<details>
+<summary><code>.env</code></summary>
+
+```
+GEMINI_API_KEY=your_key_here
+```
+
+</details>
+
+<details>
+<summary><code>compose.yml</code></summary>
+
+```yaml
+name: btc-regime
+services:
+  mongo:
+    image: mongodb/mongodb-atlas-local:8.0
+    hostname: mongo
+    volumes:
+      - mongo_db:/data/db
+      - mongo_config:/data/configdb
+      - mongo_search:/data/mongot
+
+  api:
+    image: fakedpotato/btc-regime-app:1.0
+    env_file: .env
+    environment:
+      MONGO_CONNECTION_STRING: mongodb://mongo:27017/?directConnection=true
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+
+  frontend:
+    image: fakedpotato/btc-regime-app:1.0
+    command: ["streamlit", "run", "src/frontend/app.py", "--server.address=0.0.0.0",
+              "--server.port=8501", "--server.headless=true"]
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8501:8501"
+
+volumes:
+  mongo_db:
+  mongo_config:
+  mongo_search:
+```
+
+</details>
+
+Then run `docker compose up -d` in that folder and open **http://localhost:8501**.
+
+> [!NOTE]
+> The first start takes about 2 minutes while the documents load into the database; later starts take seconds.
+> Stop with `docker compose down`. Adding `-v` also deletes saved chats and reports.
+
+### Things to ask
+
+| Ask | What you get |
 |---|---|
-| *What will the volatility regime be next week?* | A forecast for the next 7 days, from the HAR model and a simple baseline side by side |
-| *What do the documents say about trailing stops?* | An answer from 15 documents (papers, regulators, this project's notes), with sources |
-| *Backtest a daily strategy: long when EMA 20 is above EMA 50* | The assistant drafts the rules. **You check them and press Confirm**; then it runs the backtest |
-| *Which predicted regime did this strategy do best in?* | It compares the strategy's results on calm, normal and turbulent days, as forecast by the HAR model and by the baseline, and whether trading smaller in some regimes would have helped |
+| *What will the volatility regime be next week?* | The 7-day forecast from the HAR model and the baseline |
+| *What do the documents say about trailing stops?* | An answer with its sources |
+| *Backtest a daily strategy: long when EMA 20 is above EMA 50* | A rules draft to confirm, then a full report |
+| *Which predicted regime did this strategy do best in?* | Its results on calm, normal and turbulent days, and whether regime-based sizing helped |
 
-A backtest covers 2023-01-02 to 2026-11-16 on BTCUSDT with fees included. Its report shows the result against buy
-and hold, how the strategy did in each predicted regime, and whether changing position size by the forecast would
-have helped. Example strategies are in [`strategies/`](strategies/), and everything the rules can use is in the
+Example strategies are in [`strategies/`](strategies/). Everything the rules can use is in the
 [strategy cookbook](knowledge/strategy_cookbook.md).
 
 ## How it works
@@ -75,65 +161,109 @@ flowchart TB
     t1 -- latest prices --> binance
 ```
 
-- **Frontend** (`src/frontend`): the page. It only talks to the API.
-- **API** (`src/api`): FastAPI endpoints; interactive docs at http://localhost:8000/docs.
-- **Agent** (`src/assistant`): decides which tool to use. Every number in a reply must come from a tool result; a
-  backtest only runs after the Confirm button is pressed.
-- **Forecast** (`src/regime`): the HAR model, brought up to date on each request with Binance's public price data.
-- **Documents** (`src/rag`): hybrid search (meaning and keywords) over 306 passages, answered with checked citations.
-- **Backtests** (`src/backtest`): a rule language with a fixed list of indicators; no generated code is run.
+| Part | Folder | What it does |
+|---|---|---|
+| Page | `src/frontend` | Streamlit chat, forecast sidebar and report charts; talks only to the API |
+| API | `src/api` | FastAPI endpoints; interactive docs at http://localhost:8000/docs |
+| Agent | `src/assistant` | Picks a tool for each question. Every number in a reply must come from a tool, and a backtest runs only after Confirm |
+| Forecast | `src/regime` | The HAR model, brought up to date on each request with Binance's public price data |
+| Documents | `src/rag` | Hybrid search (meaning and keywords) over 306 passages, with checked citations |
+| Backtests | `src/backtest` | A rule language with a fixed list of indicators; no generated code is ever run |
 
-## The model, honestly
+### Model development
 
-The regimes are relative to the past year: the lowest third of 7-day volatility is calm, the middle third normal
-and the highest third turbulent. The forecast is about **how much** BTC moves, not which way.
+The full work is in the [notebook](notebooks/btc_vol_regime.ipynb) (data preparation, EDA and modelling) and the
+[project plan](docs/PLAN.md), where every rule was written down before the models were run. A plain-English version
+is in [how the model was built](knowledge/how_is_the_model_built.md).
 
-The HAR model **has not been shown to beat a simple baseline** (next week = this week): in a one-time test on
-2025-26 their scores were practically tied. It catches more turbulent weeks than the baseline but raises more false
-alarms, so the app always shows both. Details: [model card](knowledge/model_card.md),
-[how the model was built](knowledge/how_is_the_model_built.md) and the
-[notebook](notebooks/btc_vol_regime.ipynb).
+| Step | Summary |
+|---|---|
+| Data | Binance BTCUSDT hourly prices (2020-2026); for the other candidate models also Deribit implied volatility (DVOL), funding rates, open interest and FOMC dates |
+| Target | The regime of the next 7 days' realised volatility: below the 33rd percentile of the trailing 365 days is calm, above the 67th is turbulent |
+| Features | 14, all known at the start of the day: HAR volatility terms, jumps, price path, options, positioning and calendar |
+| Clustering check | A Gaussian mixture found the same clearly calm and clearly turbulent states as the labels, but split the middle by market era rather than by volatility, so the labels stay rule-based |
+| Models | No-skill reference, persistence, HAR, two logistic regressions and LightGBM, tuned on 4 expanding walk-forward folds with a 7-day embargo |
+| Selection | Lowest mean log loss on 2023-24 validation picked HAR (1.036, against persistence 1.062 and LightGBM 1.066) |
+| Test | 2025-26, run once: HAR 0.950 and persistence 0.945, a statistical tie, so the app shows both |
 
-## Project layout
-
-```
-src/            app code: frontend, api, assistant, rag, regime, backtest
-models/         the fitted HAR model
-data/processed/ the small data files the app reads (prices, volatility, saved forecasts)
-knowledge/      the documents the assistant searches
-strategies/     example strategy files
-notebooks/      data analysis and model development
-docs/           project plan and test results
-tests/          automated tests
-```
+> [!NOTE]
+> On the test, the logistic and LightGBM models scored better (0.91 to 0.92), but switching models after seeing test
+> results would make the test meaningless, so HAR stayed. The [model card](knowledge/model_card.md) explains what
+> the forecast means and when not to rely on it.
 
 ## Development
 
-Without Docker (Python 3.12):
+Run the app without Docker (the database still runs in Docker):
 
-```
+```bash
 python -m venv .venv
-.venv\Scripts\activate                      # Windows; on macOS/Linux: source .venv/bin/activate
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-docker compose up -d mongo                  # the database still runs in Docker
-uvicorn api.main:app --app-dir src --reload # backend on http://localhost:8000
-streamlit run src/frontend/app.py           # page on http://localhost:8501
+docker compose up -d mongo
+uvicorn api.main:app --app-dir src --reload   # API on http://localhost:8000
+streamlit run src/frontend/app.py             # page on http://localhost:8501
 ```
 
-Run the tests with `pytest`. Tests that need the database are skipped when it isn't running.
-`requirements-app.txt` lists only what the app needs (used by the Docker image).
+Run the tests with `pytest`; tests that need the database are skipped when it isn't running. After changing the
+code, rebuild the containers with `docker compose up -d --build`.
 
-## Limits
+### Project structure
 
-- Not financial advice. The forecast is about volatility, not price direction.
-- Backtests are past results on fixed dates. Fees are included; funding costs and slippage are not.
-- Gemini's free tier allows about 500 requests a day for the main model; a question uses 1 to 3. If the limit is
-  reached, the app says so and asks you to try again later.
-- Your messages are sent to Google's Gemini API under your own key and its terms.
+To list the top level, run `git ls-tree --name-only HEAD`.
 
-## Data and licences
+```
+.
+├── .streamlit/                    # Page theme and menu settings
+├── data/processed/                # Small data files the app reads
+│   ├── btc_daily_rv.csv           # Daily BTC volatility history
+│   ├── btcusdt_1h_usable.parquet  # Hourly prices for backtests
+│   └── regime_forecasts.parquet   # Saved forecasts used in backtests
+├── docs/
+│   ├── PLAN.md                    # Project plan, decisions and test results
+│   ├── architecture.png           # Architecture diagram
+│   ├── rag_test_results.json      # One-time document search test
+│   └── screenshot.png
+├── knowledge/                     # Documents the assistant searches
+│   ├── papers/                    # Openly licensed papers, cleaned
+│   ├── summaries/                 # Our summaries of papers that can't be shared
+│   ├── model_card.md              # What the forecast means and how well it does
+│   ├── how_is_the_model_built.md
+│   └── strategy_cookbook.md       # Everything the backtest rules can use
+├── models/
+│   └── har_regime_v1.json         # The fitted HAR model
+├── notebooks/
+│   └── btc_vol_regime.ipynb       # Data analysis and model development
+├── reports/figures/               # Figures from the notebook
+├── src/
+│   ├── api/                       # FastAPI backend and MongoDB storage
+│   ├── assistant/                 # Haystack agent, tools and Gemini models
+│   ├── backtest/                  # Rule language, backtest engine and regime analysis
+│   ├── frontend/                  # Streamlit page, charts and API client
+│   ├── rag/                       # Document cleaning, chunking, storage, search and answers
+│   └── regime/                    # Live HAR forecast
+├── strategies/                    # Example strategy files (TOML)
+├── tests/                         # Automated tests and the frozen document-search questions
+├── .dockerignore
+├── .env.example                   # Template for your Gemini API key
+├── .gitignore
+├── Dockerfile                     # One image for both the API and the page
+├── docker-compose.yml             # MongoDB, API and page
+├── LICENSE
+├── pyproject.toml                 # Test settings
+├── requirements-app.txt           # Packages the app needs (used by the Docker image)
+├── requirements-dev.txt           # requirements.txt plus test tools
+├── requirements.txt               # Full development environment
+└── README.md
+```
 
-- Prices: Binance public market data (BTCUSDT).
-- Documents: each file in `knowledge/` names its source and licence. Papers that may not be shared are included only
-  as our own summaries, with links to the originals.
-- Code: [MIT License](LICENSE).
+> [!WARNING]
+> Backtests cover fixed dates (2023-01-02 to 2026-11-16) and include fees but not funding costs or slippage. Past
+> results don't predict future ones.
+
+> [!TIP]
+> Gemini's free tier allows about 500 requests a day for the main model, and each question uses 1 to 3. If the limit
+> is reached, the app says so and asks you to try again later. Your messages go to Google under your own key.
+
+**Data:** prices are Binance public market data (BTCUSDT). Each document in `knowledge/` names its source and
+licence; papers that may not be shared are included only as this project's own summaries, with links to the
+originals.
