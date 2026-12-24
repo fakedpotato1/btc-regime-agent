@@ -1,0 +1,21 @@
+# Trend filter, long only, daily: hold BTC while it closes above its 50-day average, stay flat below it.
+
+[meta]
+name = "sma50_trend_long"
+description = "Long while the daily close is above the 50-day simple moving average; flat when it closes below."
+
+[market]
+timeframe = "1d"
+direction = "long_only"
+
+[rules]
+long_entry = "close > sma(close, 50)"
+long_exit  = "close < sma(close, 50)"
+
+[sizing]
+rule = "none"
+
+[backtest]
+start = "2023-01-02"
+end   = "2026-11-16"
+fee   = 0.0006

@@ -1,0 +1,24 @@
+# MACD momentum, long only, daily: hold while the MACD line (10, 26) is above zero, with a 5% stop loss.
+
+[meta]
+name = "macd_zero_10_26"
+description = "Long while the daily MACD line (10, 26) is above zero; exit when it falls below zero or on a 5% stop loss."
+
+[market]
+timeframe = "1d"
+direction = "long_only"
+
+[rules]
+long_entry = "macd_line(close, 10, 26) > 0"
+long_exit  = "macd_line(close, 10, 26) < 0"
+
+[exits]
+stop_loss = 0.05
+
+[sizing]
+rule = "none"
+
+[backtest]
+start = "2023-01-02"
+end   = "2026-11-16"
+fee   = 0.0006

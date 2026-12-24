@@ -1,0 +1,25 @@
+# MACD signal cross, long only, daily: hold while the MACD line (12, 40) is above its 9-day signal line,
+# exit when it drops below or on a 5% stop loss.
+
+[meta]
+name = "macd_signal_12_40"
+description = "Long while the daily MACD line (12, 40) is above its signal line; exit when it drops below or on a 5% stop loss."
+
+[market]
+timeframe = "1d"
+direction = "long_only"
+
+[rules]
+long_entry = "macd_line(close, 12, 40) > macd_signal(close, 12, 40, 9)"
+long_exit  = "macd_line(close, 12, 40) < macd_signal(close, 12, 40, 9)"
+
+[exits]
+stop_loss = 0.05
+
+[sizing]
+rule = "none"
+
+[backtest]
+start = "2023-01-02"
+end   = "2026-11-16"
+fee   = 0.0006

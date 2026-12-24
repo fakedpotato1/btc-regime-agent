@@ -1,0 +1,22 @@
+# Onboarding example. Breakout, long only, 4-hour bars: buy when the close breaks the previous 55-bar high,
+# exit when it breaks the previous 20-bar low.
+
+[meta]
+name = "breakout_4h_55_20"
+description = "Long when the 4h close breaks above the previous 55-bar high; exit when it breaks below the previous 20-bar low."
+
+[market]
+timeframe = "4h"
+direction = "long_only"
+
+[rules]
+long_entry = "close > prev(highest(close, 55), 1)"
+long_exit  = "close < prev(lowest(close, 20), 1)"
+
+[sizing]
+rule = "none"
+
+[backtest]
+start = "2023-01-02"
+end   = "2026-11-16"
+fee   = 0.0006
