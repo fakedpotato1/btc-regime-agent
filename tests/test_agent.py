@@ -37,6 +37,20 @@ def test_invalid_drafts_explain_what_to_fix(text, words):
     assert words in StrategyDrafts().draft(text)["error"]
 
 
+@pytest.mark.parametrize("entry, ok", [
+    ("crosses_above(close, highest(close, 55))", False),      # the current bar is in the window: never true
+    ("close > highest(high, 20)", False),
+    ("close < lowest(low, 20)", False),
+    ("close > prev(highest(close, 55), 1)", True),             # the correct breakout
+    ("close >= highest(close, 20)", True),                     # a new high is possible
+    ("close > 0.9 * highest(close, 50)", True)])
+def test_breakouts_that_can_never_fire_are_rejected(entry, ok):
+    out = StrategyDrafts().draft(GOOD.replace("ema(close, 20) > ema(close, 50)", entry))
+    assert ("error" not in out) == ok
+    if not ok:
+        assert "can never be true" in out["error"] and "prev(highest(high, 20), 1)" in out["error"]
+
+
 def test_backtest_needs_the_confirm_button():
     drafts = StrategyDrafts()
     draft_id = drafts.draft(GOOD)["id"]

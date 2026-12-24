@@ -1,0 +1,12 @@
+[client]
+toolbarMode = "viewer"           # keep the menu, hide developer items
+
+[browser]
+gatherUsageStats = false
+
+# Both themes defined, so the app follows the user's system setting and Settings can switch it.
+[theme.light]
+primaryColor = "#2a5bd7"
+
+[theme.dark]
+primaryColor = "#5b8def"         # a lighter blue that stays readable on a dark page

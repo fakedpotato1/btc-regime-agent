@@ -1,5 +1,6 @@
-# Step 4c: the database only. The API and the frontend join in step 6.
-name: regime
+# The whole app:   docker compose up --build      then open http://localhost:8501
+# Needs a .env file next to this one containing GEMINI_API_KEY=your_key (see .env.example).
+name: btc-regime
 
 services:
   mongo:
@@ -11,6 +12,37 @@ services:
       - mongo_db:/data/db
       - mongo_config:/data/configdb
       - mongo_search:/data/mongot
+
+  api:                                          # FastAPI backend: agent, document search, forecast, backtests
+    build: .
+    image: fakedpotato/btc-regime-app:1.0
+    env_file: .env                              # only the Gemini key
+    environment:
+      MONGO_CONNECTION_STRING: mongodb://mongo:27017/?directConnection=true
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"                   # API docs at http://localhost:8000/docs
+    healthcheck:                                # healthy once the documents are loaded and the API answers
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+
+  frontend:                                     # Streamlit page; talks only to the api service
+    build: .
+    image: fakedpotato/btc-regime-app:1.0
+    command: ["streamlit", "run", "src/frontend/app.py", "--server.address=0.0.0.0", "--server.port=8501",
+              "--server.headless=true", "--browser.gatherUsageStats=false"]
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8501:8501"
 
 volumes:
   mongo_db:

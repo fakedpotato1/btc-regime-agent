@@ -48,6 +48,9 @@ class MemoryStorage:
     def load_report(self, report_id):
         return self.saved_reports.get(report_id)
 
+    def report_ids(self, cid):
+        return [r["_id"] for r in self.saved_reports.values() if r["conversation_id"] == cid]
+
 
 class Forecaster:
     def __init__(self, fail=False):
@@ -129,7 +132,9 @@ def test_chat_draft_confirm_backtest_and_report():
 
     report = client.get(f"/reports/{second['reports'][0]}").json()["report"]
     assert report["trades"] and report["regime_analysis"]["available"]
-    texts = [m["text"] for m in client.get(f"/conversations/{cid}").json()["messages"]]
+    saved = client.get(f"/conversations/{cid}").json()
+    assert saved["reports"] == second["reports"]
+    texts = [m["text"] for m in saved["messages"]]
     assert texts == ["Test a daily 20/50 EMA strategy", "Please check the rules and press Confirm.",
                      "I pressed Confirm.", "Here are the results."]
 
@@ -167,4 +172,6 @@ def test_real_mongodb_storage_round_trip():
     report_id = storage.save_report("c1", "d1", {"metrics": {"sharpe": 0.5}})
     storage.save_report("c1", "d1", {"metrics": {"sharpe": 9.9}})           # a second save keeps the first copy
     assert storage.load_report(report_id)["report"]["metrics"]["sharpe"] == 0.5
+    storage.save_report("c1", "d2", {})
+    assert storage.report_ids("c1") == [report_id, "c1-d2"] and storage.report_ids("other") == []
     client.drop_database("regime_test")

@@ -58,7 +58,9 @@ def grammar_help() -> str:
     return (f"Prices: {', '.join(PRICE_NAMES)}. Functions: {funcs}. "
             "Operators: + - * /, < <= > >=, and, or, not. Constants: numbers, true, false. "
             "Periods are whole numbers from 1 to 1000; prev(x, k) needs k >= 1. "
-            "A rule must be a condition (true/false), e.g. 'ema(close, 20) > ema(close, 50)'.")
+            "A rule must be a condition (true/false), e.g. 'ema(close, 20) > ema(close, 50)'. "
+            "highest() and lowest() include the current bar, so a breakout compares with the previous bar's value: "
+            "'close > prev(highest(high, 20), 1)'.")
 
 
 def _fail(node: ast.AST, msg: str):

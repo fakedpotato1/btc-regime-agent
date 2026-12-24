@@ -3,6 +3,7 @@
 Flow:  draft(text) -> the app shows describe() with a Confirm button -> confirm(id) -> run(id)
 Only the app calls confirm(), when the user presses the button. The agent can draft and run, never confirm.
 """
+import re
 import tomllib
 from dataclasses import dataclass
 from functools import lru_cache
@@ -61,6 +62,23 @@ class Draft:
     report: dict | None = None             # the full report, for the screen
 
 
+# A price can never be strictly above the highest value of a window that includes the same bar (or below the
+# lowest), so these rules never fire. The usual mistake when writing a breakout; caught before a backtest is run.
+_PAIRS = [("close", "close"), ("close", "high"), ("high", "high")]    # (price, window): price <= highest(window)
+_NEVER_TRUE = [re.compile(p) for a, b in _PAIRS for p in (
+    rf"crosses_above\(\s*{a}\s*,\s*highest\(\s*{b}\s*,", rf"\b{a}\s*>\s*highest\(\s*{b}\s*,")] + [
+    re.compile(p) for a, b in [("close", "close"), ("close", "low"), ("low", "low")] for p in (
+    rf"crosses_below\(\s*{a}\s*,\s*lowest\(\s*{b}\s*,", rf"\b{a}\s*<\s*lowest\(\s*{b}\s*,")]
+
+
+def _impossible_breakouts(config) -> str | None:
+    """The first rule that compares a price with an extreme of a window containing the same bar, if any."""
+    for rule in config.rules.model_dump().values():
+        if rule and any(p.search(rule) for p in _NEVER_TRUE):
+            return rule
+    return None
+
+
 class StrategyDrafts:
     """The drafts of one conversation, by id. The id is the config's hash, so the same rules get the same id."""
 
@@ -79,10 +97,15 @@ class StrategyDrafts:
         except ValidationError as e:
             problems = "; ".join(f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors())
             return {"error": f"The strategy is not valid: {problems}. Allowed in rules: {grammar_help()}"}
+        if never_true := _impossible_breakouts(config):
+            return {"error": f"This rule can never be true: {never_true}. highest() and lowest() include the current "
+                             "bar, so compare with the previous bar's value instead, e.g. "
+                             "'close > prev(highest(high, 20), 1)' or 'close < prev(lowest(low, 20), 1)'."}
         draft_id = config.config_hash()
         self._drafts.setdefault(draft_id, Draft(config))
         return {"id": draft_id, "description": self.describe(draft_id),
-                "next_step": "Show this description to the user. The app shows a Confirm button; run only after it is pressed."}
+                "next_step": "The app shows this description to the user in a box with a Confirm button, so do not repeat it. "
+                             "Run only after the user has pressed Confirm."}
 
     def describe(self, draft_id: str) -> str:
         """Plain English, written by code so that what the user confirms is exactly what will run."""

@@ -15,12 +15,13 @@ SIZING_RULES = "ABCDEFG"
 MIN_WINDOW_DAYS, MIN_REGIME_DAYS, MIN_REGIME_TRADES = 90, 60, 10
 COMPARE = ["total_return", "sharpe", "max_drawdown", "calmar", "avg_abs_position", "fees_paid"]
 CAVEATS = [
-    "The HAR regime forecast has not been shown to beat the simple persistence baseline.",
-    "In the pre-registered 2025-26 test, regime sizing did not help the reference strategy (EMA 20/50).",
-    "The forecast is about how much BTC moves, not its direction.",
-    "Many sizing rules are compared, so the best one may look good by luck. Past results do not predict future ones.",
-    "Fees are included. Funding and slippage are not.",
-    "Regimes here use a smoothed call (turbulent above 60%, until below 40%), so they can differ from the live forecast's call.",
+    "The HAR forecast hasn't been shown to beat the simple baseline (next week = this week).",
+    "In this project's main test (2025-26), regime sizing didn't help a simple EMA 20/50 strategy.",
+    "The forecast is about how much BTC moves, not which way.",
+    "Many sizing rules are compared, so the best one may look good by luck. Past results don't predict future ones.",
+    "Fees are included; funding costs and slippage are not.",
+    "Regime days here use a smoothed call (turbulent above 60% until it drops below 40%), so they can differ from the "
+    "live forecast's call.",
 ]
 
 
@@ -80,8 +81,9 @@ def regime_analysis(cfg, hourly=None, forecasts=None) -> dict:
     for model, rows in by_regime.items():
         for name, row in rows.items():
             if row["days"] < MIN_REGIME_DAYS or row["trades_entered"] < MIN_REGIME_TRADES:
-                warnings.append(f"{model} {name}: only {row['days']} days and {row['trades_entered']} trades entered, "
-                                "too few to draw a conclusion")
+                source = "HAR" if model == "har" else "baseline"
+                warnings.append(f"Too few {name} days under the {source} forecast to judge "
+                                f"({row['days']} days, {row['trades_entered']} trades).")
     return {"available": True, "window": {"start": str(start), "end": str(end)},
             "by_predicted_regime": by_regime, "sizing_comparison": sizing,
             "warnings": warnings, "caveats": CAVEATS}

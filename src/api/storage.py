@@ -47,3 +47,8 @@ class Storage:
 
     def load_report(self, report_id: str) -> dict | None:
         return self.reports.find_one({"_id": report_id})
+
+    def report_ids(self, conversation_id: str) -> list[str]:
+        """The conversation's saved reports, oldest first, so the page can redraw them after a reload."""
+        found = self.reports.find({"conversation_id": conversation_id}, {"_id": 1}).sort("created", 1)
+        return [r["_id"] for r in found]

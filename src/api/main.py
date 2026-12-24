@@ -123,7 +123,8 @@ def conversation(cid: str, services: Services = Depends(get_services)):
         raise HTTPException(status_code=404, detail="Conversation not found.")
     shown = [{"role": m.role.value, "text": m.text} for m in messages if m.text and m.role.value in ("user", "assistant")]
     drafts = services.drafts.get(cid)
-    return {"conversation_id": cid, "messages": shown, "drafts": drafts.listing() if drafts else []}
+    return {"conversation_id": cid, "messages": shown, "drafts": drafts.listing() if drafts else [],
+            "reports": services.storage.report_ids(cid)}
 
 
 @app.get("/reports/{report_id}")
