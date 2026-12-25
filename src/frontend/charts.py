@@ -2,7 +2,7 @@
 import pandas as pd
 import plotly.graph_objects as go
 
-from assistant.strategies import SIZING_MEANING
+from common.sizing import SIZING_MEANING
 
 STRATEGY = "#2a5bd7"      # blue
 BENCHMARK = "#8a8f98"     # grey: the comparison, not the subject

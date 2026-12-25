@@ -1,10 +1,8 @@
-# Only what the app needs to run (used by the Docker image). requirements.txt is the full development
-# environment, including Jupyter and Windows-only packages that would not install on Linux.
+# What the backend image needs (Dockerfile.backend). requirements.txt is the full development environment,
+# including Jupyter and Windows-only packages that would not install on Linux.
 # Versions match requirements.txt.
 fastapi==0.168.4
 uvicorn==0.58.0
-streamlit==1.69.0
-plotly==7.2.0
 haystack-ai==3.6.0
 google-genai-haystack==8.0.3
 mongodb-atlas-haystack==5.0.0

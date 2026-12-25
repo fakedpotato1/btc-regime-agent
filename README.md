@@ -4,7 +4,8 @@
 
 **Forecast next week's Bitcoin volatility, ask the research, and backtest strategy ideas, all in one chat.**
 
-[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-fakedpotato%2Fbtc--regime--app-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/fakedpotato/btc-regime-app)
+[![Backend image](https://img.shields.io/badge/Docker%20Hub-btc--regime--backend-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/fakedpotato/btc-regime-backend)
+[![Frontend image](https://img.shields.io/badge/Docker%20Hub-btc--regime--frontend-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/fakedpotato/btc-regime-frontend)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -48,8 +49,9 @@ Open **http://localhost:8501**.
 
 ### Option 2: from Docker Hub only
 
-The [image](https://hub.docker.com/r/fakedpotato/btc-regime-app) contains the code, model, data and documents, so
-two files are enough. In an empty folder, create:
+The [backend](https://hub.docker.com/r/fakedpotato/btc-regime-backend) and
+[frontend](https://hub.docker.com/r/fakedpotato/btc-regime-frontend) images contain the code, model, data and
+documents, so two files are enough. In an empty folder, create:
 
 <details>
 <summary><code>.env</code></summary>
@@ -75,10 +77,11 @@ services:
       - mongo_search:/data/mongot
 
   api:
-    image: fakedpotato/btc-regime-app:1.0
+    image: fakedpotato/btc-regime-backend:1.0
     env_file: .env
     environment:
       MONGO_CONNECTION_STRING: mongodb://mongo:27017/?directConnection=true
+      PREDICT_API_URL: http://localhost:8000
     depends_on:
       mongo:
         condition: service_healthy
@@ -92,9 +95,7 @@ services:
       start_period: 300s
 
   frontend:
-    image: fakedpotato/btc-regime-app:1.0
-    command: ["streamlit", "run", "src/frontend/app.py", "--server.address=0.0.0.0",
-              "--server.port=8501", "--server.headless=true"]
+    image: fakedpotato/btc-regime-frontend:1.0
     environment:
       API_URL: http://api:8000
     depends_on:
@@ -165,7 +166,7 @@ flowchart TB
 |---|---|---|
 | Page | `src/frontend` | Streamlit chat, forecast sidebar and report charts; talks only to the API |
 | API | `src/api` | FastAPI endpoints; interactive docs at http://localhost:8000/docs |
-| Agent | `src/assistant` | Picks a tool for each question. Every number in a reply must come from a tool, and a backtest runs only after Confirm |
+| Agent | `src/assistant` | Picks a tool for each question; its forecast tool calls the API's own `/predict`. Every number in a reply must come from a tool, and a backtest runs only after Confirm |
 | Forecast | `src/regime` | The HAR model, brought up to date on each request with Binance's public price data |
 | Documents | `src/rag` | Hybrid search (meaning and keywords) over 306 passages, with checked citations |
 | Backtests | `src/backtest` | A rule language with a fixed list of indicators; no generated code is ever run |
@@ -235,6 +236,7 @@ To list the top level, run `git ls-tree --name-only HEAD`.
 │   └── btc_vol_regime.ipynb       # Data analysis and model development
 ├── reports/figures/               # Figures from the notebook
 ├── src/
+│   ├── common/                    # Small labels shared by the backend and the page
 │   ├── api/                       # FastAPI backend and MongoDB storage
 │   ├── assistant/                 # Haystack agent, tools and Gemini models
 │   ├── backtest/                  # Rule language, backtest engine and regime analysis
@@ -246,11 +248,13 @@ To list the top level, run `git ls-tree --name-only HEAD`.
 ├── .dockerignore
 ├── .env.example                   # Template for your Gemini API key
 ├── .gitignore
-├── Dockerfile                     # One image for both the API and the page
+├── Dockerfile.backend             # Backend image: API, agent, RAG, model and backtester
+├── Dockerfile.frontend            # Frontend image: the Streamlit page only
 ├── docker-compose.yml             # MongoDB, API and page
 ├── LICENSE
 ├── pyproject.toml                 # Test settings
-├── requirements-app.txt           # Packages the app needs (used by the Docker image)
+├── requirements-backend.txt       # Packages for the backend image
+├── requirements-frontend.txt      # Packages for the frontend image
 ├── requirements-dev.txt           # requirements.txt plus test tools
 ├── requirements.txt               # Full development environment
 └── README.md

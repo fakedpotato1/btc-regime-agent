@@ -22,6 +22,7 @@ def _percentages(forecast: dict) -> dict:
 
 
 def predict_tool(forecaster: RegimeForecaster) -> Tool:
+    """forecaster: in the app a PredictApiClient, which calls GET /predict; in tests a fake."""
     def predict_regime() -> str:
         try:
             return json.dumps(_percentages(forecaster.forecast()))

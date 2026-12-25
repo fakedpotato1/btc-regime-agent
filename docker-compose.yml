@@ -14,11 +14,14 @@ services:
       - mongo_search:/data/mongot
 
   api:                                          # FastAPI backend: agent, document search, forecast, backtests
-    build: .
-    image: fakedpotato/btc-regime-app:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: fakedpotato/btc-regime-backend:1.0
     env_file: .env                              # only the Gemini key
     environment:
       MONGO_CONNECTION_STRING: mongodb://mongo:27017/?directConnection=true
+      PREDICT_API_URL: http://localhost:8000      # the agent's prediction tool calls this API's own /predict
     depends_on:
       mongo:
         condition: service_healthy
@@ -32,10 +35,10 @@ services:
       start_period: 300s
 
   frontend:                                     # Streamlit page; talks only to the api service
-    build: .
-    image: fakedpotato/btc-regime-app:1.0
-    command: ["streamlit", "run", "src/frontend/app.py", "--server.address=0.0.0.0", "--server.port=8501",
-              "--server.headless=true", "--browser.gatherUsageStats=false"]
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    image: fakedpotato/btc-regime-frontend:1.0
     environment:
       API_URL: http://api:8000
     depends_on:

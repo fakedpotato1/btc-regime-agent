@@ -1,4 +1,4 @@
-# Only what the Dockerfile copies is needed; keep everything else (and every secret) out of the image.
+# Only what the Dockerfiles copy is needed; keep everything else (and every secret) out of the images.
 .git
 .venv
 .env

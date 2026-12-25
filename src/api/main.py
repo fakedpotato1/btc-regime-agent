@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from pymongo.errors import PyMongoError
 
 from assistant.agent import make_agent, respond
+from assistant.predict_client import PredictApiClient
 from assistant.strategies import StrategyDrafts
 from backtest.data import PRICES_FILE
 from regime import ForecastUnavailable, RegimeForecaster
@@ -38,7 +39,9 @@ class Services:
 
     def __init__(self, storage=None, forecaster=None, answer_fn=None, llm=None):
         self.storage = storage or Storage()
-        self.forecaster = forecaster or RegimeForecaster()
+        self.forecaster = forecaster or RegimeForecaster()          # computes the forecast for GET /predict
+        # The agent's prediction tool calls GET /predict over HTTP; tests give a fake forecaster for both
+        self.agent_forecaster = forecaster or PredictApiClient()
         if answer_fn is None:
             from rag.answer import answer as answer_fn
         self.answer_fn = answer_fn
@@ -49,7 +52,7 @@ class Services:
         return self.drafts.setdefault(conversation_id, StrategyDrafts())
 
     def agent_for(self, conversation_id: str):
-        return make_agent(llm=self.llm, forecaster=self.forecaster, drafts=self.drafts_for(conversation_id),
+        return make_agent(llm=self.llm, forecaster=self.agent_forecaster, drafts=self.drafts_for(conversation_id),
                           answer_fn=self.answer_fn)
 
 

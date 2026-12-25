@@ -13,6 +13,7 @@ from haystack.dataclasses import ChatMessage
 from regime import RegimeForecaster
 
 from .strategies import StrategyDrafts
+from .predict_client import PredictApiClient
 from .tools import backtest_tool, draft_tool, predict_tool, search_tool
 
 SYSTEM_PROMPT = """You are a Bitcoin risk assistant. You explain volatility, backtests and trading risk.
@@ -59,7 +60,7 @@ def make_agent(llm=None, forecaster: RegimeForecaster | None = None, drafts: Str
     if answer_fn is None:
         from rag.answer import answer as answer_fn
     drafts = drafts if drafts is not None else StrategyDrafts()
-    tools = [predict_tool(forecaster or RegimeForecaster()), search_tool(answer_fn), draft_tool(drafts), backtest_tool(drafts)]
+    tools = [predict_tool(forecaster or PredictApiClient()), search_tool(answer_fn), draft_tool(drafts), backtest_tool(drafts)]
     return Agent(chat_generator=llm or make_llm(), tools=tools, system_prompt=SYSTEM_PROMPT, max_agent_steps=MAX_STEPS)
 
 

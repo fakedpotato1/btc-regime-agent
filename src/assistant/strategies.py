@@ -14,16 +14,8 @@ from backtest.analysis import full_report
 from backtest.config import FORECAST_END, FORECAST_START, BacktestConfig
 from backtest.data import load_hourly
 from backtest.rules import grammar_help
+from common.sizing import SIZING_MEANING
 
-SIZING_MEANING = {
-    "A": "half size while the smoothed forecast says turbulent",
-    "B": "size = 1 - P(turbulent)",
-    "C": "size = P(calm) + 0.5 x P(normal) + 0.25 x P(turbulent)",
-    "D": "volatility target: target volatility / forecast volatility, at most 1",
-    "E": "half size while the smoothed forecast says calm",
-    "F": "size = 1 - P(calm)",
-    "G": "size = 0.25 x P(calm) + 0.5 x P(normal) + P(turbulent)",
-}
 EXAMPLE = """[meta]
 name = "ema_cross_20_50"
 description = "Long when the 20-day EMA is above the 50-day EMA, short when below."

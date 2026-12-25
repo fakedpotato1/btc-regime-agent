@@ -1,0 +1,7 @@
+# What the frontend image needs (Dockerfile.frontend): the Streamlit page only talks to the backend over HTTP.
+# Versions match requirements.txt.
+streamlit==1.69.0
+plotly==7.2.0
+pandas==3.1.2
+numpy==2.5.5
+httpx==0.29.0
