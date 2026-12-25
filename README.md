@@ -133,33 +133,49 @@ Example strategies are in [`strategies/`](strategies/). Everything the rules can
 ## How it works
 
 ```mermaid
+%%{init: {"flowchart": {"subGraphTitleMargin": {"top": 10, "bottom": 30}, "nodeSpacing": 30, "rankSpacing": 50}, "themeVariables": {"fontSize": "24px"}}}%%
 flowchart TB
-    user(["User (browser)"])
+    user(["User (web browser)"])
 
-    subgraph compose["Docker Compose (this computer)"]
-        fe["Streamlit page<br/>frontend container"]
-        subgraph apic["api container"]
-            api["FastAPI backend"]
-            agent["Haystack agent"]
-            t1["predict_regime<br/>HAR model"]
-            t2["search_documents<br/>hybrid RAG"]
-            t3["draft_strategy +<br/>run_backtest"]
-        end
-        db[("MongoDB Atlas Local<br/>passages, chats, reports<br/>vector + keyword indexes")]
+    subgraph fec["Frontend container (btc-regime-frontend image)"]
+        fe["Streamlit page: chat, forecast sidebar, Confirm button, charts"]
     end
 
-    gemini["Google Gemini API<br/>language model"]
-    binance["Binance public<br/>price data"]
+    subgraph bec["Backend container (btc-regime-backend image)"]
+        api["FastAPI: GET /predict, POST /ask, POST /chat"]
+        agent["Haystack agent"]
+        t1["predict_regime<br/>(prediction tool)"]
+        t2["search_documents<br/>(retrieval tool)"]
+        t3["draft_strategy + run_backtest<br/>(action tools)"]
+        har["HAR model"]
+        rag["RAG pipeline<br/>embeddings + hybrid search"]
+        bt["Backtest engine"]
+    end
+
+    subgraph dbc["Database container"]
+        db[("MongoDB Atlas Local: passages + search indexes, chats, reports")]
+    end
+
+    binance["Binance public price data"]
+    gemini["Google Gemini API (hosted LLM)"]
 
     user --> fe
-    fe -- HTTP --> api
-    api --> agent
-    agent -- tool call --> t1 & t2 & t3
-    agent -- prompts --> gemini
-    t2 -- cited answer --> gemini
-    t2 -- hybrid search --> db
-    api -- chats + reports --> db
-    t1 -- latest prices --> binance
+    fe -- "HTTP / JSON" --> api
+    api -- "/chat" --> agent
+    agent --> t1
+    agent --> t2
+    agent --> t3
+    t1 -. "HTTP GET /predict" .-> api
+    api -- "/predict" --> har
+    api -- "/ask" --> rag
+    t2 --> rag
+    t3 --> bt
+    har -- "latest prices" --> binance
+    rag -- "hybrid search" --> db
+    bt -- "save report" --> db
+    api -- "save chats" --> db
+    agent -- "prompts, replies" --> gemini
+    rag -- "passages for cited answer" --> gemini
 ```
 
 | Part | Folder | What it does |
